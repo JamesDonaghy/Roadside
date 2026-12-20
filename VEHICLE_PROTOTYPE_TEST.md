@@ -6,6 +6,24 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Test driving
+
+1. Open the first-person map and find a clear, flat area around its **Player Start**. Remove any manually placed test hatchbacks from the map if present.
+2. Open **Window > World Settings**. Under **GameMode**, set **GameMode Override** to `BP_HatchbackDriveTestGameMode`. Find it in `/Game/Vehicle/Prototype` if needed. Leave the map unsaved for a temporary test, or save a separate test-map copy to retain the override.
+3. Click **Play** and click inside the game viewport. The test GameMode should spawn `BP_RoadsideHatchbackDriving` and show its temporary chase camera.
+4. Hold **W** to accelerate. Steer with **A/D**. Hold **S** to brake, then keep holding it after stopping to reverse. Release **S**, then press **W** to return to forward driving. On a gamepad, use the right trigger, left trigger and left stick respectively.
+5. Check that steering returns to centre on release and that the car can stop and reverse without sticking. Press **Esc** to stop. Report any falling through the ground, unexpected rotation or lack of movement.
+
+This test spawns the car directly. Walking, entering and exiting the car are future work. Restore **GameMode Override** to its previous value to return to the first-person character.
+
+## Check chassis stability
+
+The native hatchback now defines an engine torque curve. Chaos requires a nonempty curve to enable mechanical simulation. After a full editor rebuild, hold **W** on flat ground and check `showdebug vehicle` for increasing RPM, a forward gear and increasing speed. Test braking and reverse with **S** afterward.
+
+After rebuilding and reopening the editor, use the same driving GameMode. Place the Player Start over flat, unobstructed ground and press **Play**. Leave the controls released for several seconds. The car should settle upright. Then test **W**, **A/D**, and **S** as above. Use `showdebug vehicle` to inspect wheel contact and input. Press **Esc** to stop. If the car still flips, note whether it happens before any input and whether all four wheels report contact.
+
+Both hatchback Blueprints now reference `SK_RoadsideHatchbackAligned` and `PA_RoadsideHatchbackAligned`. The aligned rig corrects the original chassis bone orientation. To reproduce the aligned assets, export with `Tools/Vehicle/export_aligned_hatchback.py` using Blender Python, then run `Tools/Vehicle/import_aligned_hatchback.py` in the Unreal Python commandlet after building. The import refuses to replace an existing aligned mesh unless `ROADSIDE_REIMPORT_ALIGNED=1` is set. Back up edited assets before reimporting. `inspect_aligned_hatchback.py` checks the saved setup.
+
 ## Inspect the hatchback
 
 1. Open the Content Browser with **Ctrl+Space** and navigate to `Content/Vehicle/Prototype`.
@@ -14,7 +32,7 @@
 4. Open `PA_RoadsideHatchback`. Show collision shapes and check that the single chassis box covers the body.
 5. Drag `BP_RoadsideHatchback` into the first-person level viewport onto a flat area. Press **End** to snap it to the floor if needed. Click **Play**, walk around it and inspect its size and appearance. Use **Esc** to stop. The level can remain unsaved for this test.
 
-Driving and possession are still pending. The player continues to walk during this test. The mesh and collision were validated through the editor commandlet. Visual appearance and live physics still need an interactive check.
+The original Blueprint remains available for this visual inspection. The user confirmed the earlier prototype test passed. The driving test above uses a separate Blueprint.
 
 ## Source and regeneration
 
@@ -23,3 +41,5 @@ The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The or
 To regenerate from the procedural source, use Python 3.13 with `bpy==5.2.6` available. Run `python Tools/Vehicle/generate_hatchback.py` from the project root. It refuses to replace existing output unless you pass `--overwrite`. That option replaces the `.blend` file and the intermediate FBX, so preserve manual Blender edits first.
 
 With UE 5.9's Python Editor Script Plugin enabled for the commandlet, run `UnrealEditor-Cmd.exe Roadside.uproject -run=pythonscript -script=Tools/Vehicle/import_hatchback.py -EnablePlugins=PythonScriptPlugin -unattended -nop4 -nullrhi`. Run `configure_hatchback.py` the same way afterward. Existing mesh imports require `ROADSIDE_REIMPORT=1` in the process environment. Back up edited assets before reimporting. `inspect_hatchback.py` writes a report under `Saved/Logs`.
+
+After building the editor target, `configure_driving_input.py` and `configure_drive_test_mode.py` configure the driving assets. `inspect_driving_input.py` verifies their saved references. Run each with the same commandlet using an absolute `-script=F:/GameDevelopment/Roadside/Tools/Vehicle/<script>.py` path. The configuration scripts replace the prototype input mappings and defaults, so preserve any manual edits first.

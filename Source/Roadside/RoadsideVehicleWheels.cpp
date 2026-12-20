@@ -6,6 +6,9 @@ URoadsideFrontWheel::URoadsideFrontWheel()
 	WheelRadius = 29.0f;
 	WheelWidth = 17.0f;
 	MaxSteerAngle = 32.0f;
+	SpringRate = 180.0f;
+	SpringPreload = 20.0f;
+	SuspensionDampingRatio = 0.75f;
 	bAffectedBySteering = true;
 	bAffectedByEngine = true;
 	bAffectedByBrake = true;
@@ -18,6 +21,9 @@ URoadsideRearWheel::URoadsideRearWheel()
 	WheelRadius = 29.0f;
 	WheelWidth = 17.0f;
 	MaxSteerAngle = 0.0f;
+	SpringRate = 160.0f;
+	SpringPreload = 15.0f;
+	SuspensionDampingRatio = 0.75f;
 	bAffectedBySteering = false;
 	bAffectedByEngine = false;
 	bAffectedByBrake = true;

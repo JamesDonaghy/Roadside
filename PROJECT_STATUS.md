@@ -30,16 +30,21 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 ## Roadmap progress
 
-The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn base with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`. Driving inputs, entry/exit, driving camera, prompts and a dedicated test environment remain to be created. Stages 1–6 remain incomplete.
+The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`.
+
+`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn supplies a temporary chase camera and clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Entry/exit, first-person driving, prompts, further handling tuning and a dedicated test environment remain unfinished. Stages 1–6 remain incomplete.
+
+The aligned prototype mesh and physics asset preserve the four wheel positions and use an upright chassis bone. Both hatchback Blueprints now use these assets. The 1,100 kg pawn enables physics simulation and overrides its chassis-local center of mass to (10, 0, 55) cm. Front and rear spring rates are 180 and 160, with preloads of 20 and 15 and damping ratios of 0.75. These are initial tuning values pending live testing.
 
 ## Implementation decisions
 
 - The installed UE 5.9 Chaos Vehicles plugin descriptor marks it experimental. `Roadside` now depends on `ChaosVehicles` for the hatchback class.
-- The `RoadsideEditor` Development target built successfully with a separate generated module suffix. The user confirmed the earlier plugin test passed. The new hatchback has not been tested in the editor.
+- The `RoadsideEditor` Development target built successfully with a separate generated module suffix. The user confirmed the earlier plugin and hatchback tests passed. A fresh editor commandlet verified the driving input mappings, mesh and test GameMode pawn class. Live driving still needs an interactive test.
 - The initial wheel bone names are `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`. The pawn requires a matching skeletal mesh with a physics asset before it can simulate. Initial mass and wheel dimensions are provisional.
 - The fictional prototype was generated in Blender and imported into UE 5.9. Its editable source is in `ArtSource/Vehicle`, with generation and import scripts in `Tools/Vehicle`. It has a single chassis collision box and six basic materials. Cosmetic wear and detailed art remain future work.
-- A fresh Unreal editor commandlet verified the five bone positions, chassis collision, material assignments and Blueprint mesh. Interactive appearance and physics testing remain pending.
+- The user confirmed input and possession work and reported violent ground-contact flipping. The original chassis bone was rotated 90 degrees. An aligned export was verified in Unreal with the chassis upright and the original wheel positions intact. The editor target built successfully and a fresh commandlet verified saved physics, wheel setup, suspension and Blueprint defaults. Live stability testing remains pending.
+- The user confirmed the aligned car settles with wheel contact, but throttle produced no movement. Chaos disables mechanical simulation when its torque curve is empty. The hatchback now supplies a 145 Nm engine curve, and a fresh Unreal commandlet verified the driving Blueprint inherits its five keys. The editor build passed. Live acceleration testing remains pending.
 
 ## Next step
 
-Follow `VEHICLE_PROTOTYPE_TEST.md` to inspect and place the hatchback. Next, add acceleration, braking, steering and reversing inputs for a simple driving test. Keep entry/exit, prompts and further tuning as separate tasks.
+Repeat the driving test in `VEHICLE_PROTOTYPE_TEST.md` with the new torque curve. Check gear, RPM and speed while holding throttle. Implement walking and vehicle entry/exit in a separate increment after driving is stable.

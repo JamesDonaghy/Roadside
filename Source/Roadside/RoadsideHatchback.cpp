@@ -1,12 +1,38 @@
 #include "RoadsideHatchback.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "RoadsideVehicleWheels.h"
+#include "Camera/CameraComponent.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "InputActionValue.h"
+#include "InputMappingContext.h"
 
 ARoadsideHatchback::ARoadsideHatchback()
 {
 	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
 	Movement->Mass = 1100.0f;
+	// Chassis-local coordinates in the aligned rig, in centimetres.
+	Movement->bEnableCenterOfMassOverride = true;
+	Movement->CenterOfMassOverride = FVector(10.0f, 0.0f, 55.0f);
+	GetMesh()->BodyInstance.bSimulatePhysics = true;
+	Movement->bReverseAsBrake = true;
+	Movement->bThrottleAsBrake = true;
 	Movement->DifferentialSetup.DifferentialType = EVehicleDifferential::FrontWheelDrive;
+
+	// Chaos disables the mechanical drivetrain when the torque curve is empty.
+	Movement->EngineSetup.MaxTorque = 145.0f;
+	Movement->EngineSetup.MaxRPM = 5500.0f;
+	Movement->EngineSetup.EngineIdleRPM = 850.0f;
+	FRichCurve* TorqueCurve = Movement->EngineSetup.TorqueCurve.GetRichCurve();
+	TorqueCurve->Reset();
+	TorqueCurve->AddKey(0.0f, 0.55f);
+	TorqueCurve->AddKey(1000.0f, 0.68f);
+	TorqueCurve->AddKey(2500.0f, 0.95f);
+	TorqueCurve->AddKey(4000.0f, 1.0f);
+	TorqueCurve->AddKey(5500.0f, 0.72f);
 
 	// These names must match the wheel bones on the assigned skeletal mesh.
 	Movement->WheelSetups.SetNum(4);
@@ -18,4 +44,105 @@ ARoadsideHatchback::ARoadsideHatchback()
 			: TSubclassOf<UChaosVehicleWheel>(URoadsideRearWheel::StaticClass());
 		Movement->WheelSetups[Index].BoneName = WheelBones[Index];
 	}
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(GetMesh());
+	CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+	CameraBoom->SetRelativeRotation(FRotator(-12.0f, 0.0f, 0.0f));
+	CameraBoom->TargetArmLength = 470.0f;
+	CameraBoom->bInheritPitch = false;
+	CameraBoom->bInheritRoll = false;
+
+	DrivingCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("DrivingCamera"));
+	DrivingCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+}
+
+void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	RemoveVehicleMapping();
+
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!EnhancedInput || !PlayerController || !PlayerController->GetLocalPlayer() ||
+		!VehicleMappingContext || !ThrottleAction || !BrakeReverseAction || !SteeringAction)
+	{
+		return;
+	}
+
+	InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer());
+	if (!InputSubsystem.IsValid())
+	{
+		return;
+	}
+	InputSubsystem->AddMappingContext(VehicleMappingContext, 1);
+
+	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
+	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetThrottle);
+	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetThrottle);
+	EnhancedInput->BindAction(BrakeReverseAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::BrakeReverseInput);
+	EnhancedInput->BindAction(BrakeReverseAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetBrakeReverse);
+	EnhancedInput->BindAction(BrakeReverseAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetBrakeReverse);
+	EnhancedInput->BindAction(SteeringAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::SteeringInput);
+	EnhancedInput->BindAction(SteeringAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetSteering);
+	EnhancedInput->BindAction(SteeringAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetSteering);
+}
+
+void ARoadsideHatchback::ThrottleInput(const FInputActionValue& Value)
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f));
+}
+
+void ARoadsideHatchback::BrakeReverseInput(const FInputActionValue& Value)
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetBrakeInput(FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f));
+}
+
+void ARoadsideHatchback::SteeringInput(const FInputActionValue& Value)
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetSteeringInput(FMath::Clamp(Value.Get<float>(), -1.0f, 1.0f));
+}
+
+void ARoadsideHatchback::ResetThrottle()
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(0.0f);
+}
+
+void ARoadsideHatchback::ResetBrakeReverse()
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetBrakeInput(0.0f);
+}
+
+void ARoadsideHatchback::ResetSteering()
+{
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetSteeringInput(0.0f);
+}
+
+void ARoadsideHatchback::ClearDrivingInput()
+{
+	ResetThrottle();
+	ResetBrakeReverse();
+	ResetSteering();
+}
+
+void ARoadsideHatchback::RemoveVehicleMapping()
+{
+	if (InputSubsystem.IsValid() && VehicleMappingContext)
+	{
+		InputSubsystem->RemoveMappingContext(VehicleMappingContext);
+	}
+	InputSubsystem.Reset();
+}
+
+void ARoadsideHatchback::UnPossessed()
+{
+	RemoveVehicleMapping();
+	ClearDrivingInput();
+	Super::UnPossessed();
+}
+
+void ARoadsideHatchback::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	RemoveVehicleMapping();
+	Super::EndPlay(EndPlayReason);
 }

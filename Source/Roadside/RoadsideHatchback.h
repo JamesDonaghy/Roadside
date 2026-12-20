@@ -4,6 +4,13 @@
 #include "WheeledVehiclePawn.h"
 #include "RoadsideHatchback.generated.h"
 
+class UCameraComponent;
+class UInputAction;
+class UInputMappingContext;
+class UEnhancedInputLocalPlayerSubsystem;
+class USpringArmComponent;
+struct FInputActionValue;
+
 /** Base for the fictional front-engine, front-wheel-drive hatchback. */
 UCLASS(Blueprintable)
 class ROADSIDE_API ARoadsideHatchback : public AWheeledVehiclePawn
@@ -12,4 +19,40 @@ class ROADSIDE_API ARoadsideHatchback : public AWheeledVehiclePawn
 
 public:
 	ARoadsideHatchback();
+
+protected:
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+	virtual void UnPossessed() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Temporary chase view for driving tests. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<USpringArmComponent> CameraBoom;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<UCameraComponent> DrivingCamera;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputMappingContext> VehicleMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ThrottleAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> BrakeReverseAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> SteeringAction;
+
+private:
+	void ThrottleInput(const FInputActionValue& Value);
+	void BrakeReverseInput(const FInputActionValue& Value);
+	void SteeringInput(const FInputActionValue& Value);
+	void ResetThrottle();
+	void ResetBrakeReverse();
+	void ResetSteering();
+	void ClearDrivingInput();
+	void RemoveVehicleMapping();
+
+	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputSubsystem;
 };
