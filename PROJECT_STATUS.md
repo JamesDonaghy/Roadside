@@ -32,9 +32,11 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`.
 
-`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn supplies a temporary chase camera and clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. First-person driving, prompts, further handling tuning and a dedicated test environment remain unfinished. Stages 1–6 remain incomplete.
+`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Prompts, further handling tuning and a dedicated test environment remain unfinished. Stages 1–6 remain incomplete.
 
-The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. Interaction prompts and a first-person driving camera remain unfinished.
+The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. Interaction prompts remain unfinished.
+
+The hatchback now defaults to a fixed first-person driver-seat camera. The chase camera remains available through the Blueprint camera setting. Free look from the seat and a detailed interior are not implemented.
 
 The aligned prototype mesh and physics asset preserve the four wheel positions and use an upright chassis bone. Both hatchback Blueprints now use these assets. The 1,100 kg pawn enables physics simulation and overrides its chassis-local center of mass to (10, 0, 55) cm. Front and rear spring rates are 180 and 160, with preloads of 20 and 15 and damping ratios of 0.75. These are initial tuning values pending live testing.
 
@@ -48,7 +50,8 @@ The aligned prototype mesh and physics asset preserve the four wheel positions a
 - The user confirmed the aligned car settles with wheel contact, but throttle produced no movement. Chaos disables mechanical simulation when its torque curve is empty. The hatchback now supplies a 145 Nm engine curve, and a fresh Unreal commandlet verified the driving Blueprint inherits its five keys. The editor build passed. Live acceleration testing remains pending.
 - The user confirmed driving works. The interaction uses a shared Enhanced Input action on E or the left gamepad face button. Exit checks ground and capsule clearance on either side of the car and requires low speed. The editor target built and a commandlet verified saved input references. Play-in-Editor entry and exit retesting remains pending.
 - Placed pawns can receive an AI controller by default, which prevented entry. Hatchbacks now disable automatic AI possession and entry searches within a 250 cm sphere around the character. The editor build passed and a commandlet verified the Blueprint defaults. Interactive retesting remains pending.
+- The user confirmed entry works. The driver-seat camera is positioned at (-5, -35, 140) cm in chassis space. The editor target built with a separate module suffix while the editor was open, and a commandlet verified both Blueprint camera defaults. The view and possession transitions still need a playtest.
 
 ## Next step
 
-Follow the entry and exit test in `VEHICLE_PROTOTYPE_TEST.md`. After it passes, add a first-person driving view in a separate increment.
+Verify the driver-seat view using `VEHICLE_PROTOTYPE_TEST.md`. Once it passes, add basic vehicle interaction prompts.

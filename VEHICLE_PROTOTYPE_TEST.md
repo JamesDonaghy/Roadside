@@ -11,17 +11,21 @@
 1. Close Unreal Editor and build `RoadsideEditor` in Visual Studio with **Development Editor / Win64**. Reopen `Roadside.uproject`.
 2. Open `Lvl_FirstPerson`. In **Window → World Settings**, set **GameMode Override** to `BP_FirstPersonGameMode` so you spawn on foot.
 3. Drag `BP_RoadsideHatchbackDriving` from `/Game/Vehicle/Prototype` onto flat ground near the Player Start. Leave **Auto Possess Player** and **Auto Possess AI** disabled. For a previously placed instance, check both settings in Details. Save a separate map copy if you want to keep the test setup.
-4. Click **Play**. Walk with **W/A/S/D** to the side of the car and press **E**. The chase camera should take over. Entry searches within 250 cm of the character and does not require aiming at the car.
+4. Click **Play**. Walk with **W/A/S/D** to the side of the car and press **E**. The driver-seat view should take over. Entry searches within 250 cm of the character and does not require aiming at the car.
 5. Drive with **W/A/S/D**. Stop completely, leave space beside the car and press **E** again. You should return to first-person walking beside it.
 6. Repeat entry and exit. Try pressing E while moving or with both sides blocked. The car should retain the driver until a safe exit is available. Press **Esc** to stop.
 
 The left gamepad face button also interacts. This prototype supports local single-player possession. There is no interaction prompt yet. If E does nothing, verify the first-person GameMode, distance and the placed vehicle's possession settings. Enter `Log LogRoadside Verbose` in the console to see interaction input and nearby-car diagnostics in the Output Log.
 
+## Check the driver-seat view
+
+After entering, check that the view faces forward from the left seat and follows the car over turns and bumps. Drive, stop and exit with **E** to verify the walking camera returns. The seat view is fixed forward for now. To use the chase view for debugging, open `BP_RoadsideHatchbackDriving` and disable **Use First Person Driving Camera** in Class Defaults. Restore it afterward.
+
 ## Test driving
 
 1. Open the first-person map and find a clear, flat area around its **Player Start**. Remove any manually placed test hatchbacks from the map if present.
 2. Open **Window > World Settings**. Under **GameMode**, set **GameMode Override** to `BP_HatchbackDriveTestGameMode`. Find it in `/Game/Vehicle/Prototype` if needed. Leave the map unsaved for a temporary test, or save a separate test-map copy to retain the override.
-3. Click **Play** and click inside the game viewport. The test GameMode should spawn `BP_RoadsideHatchbackDriving` and show its temporary chase camera.
+3. Click **Play** and click inside the game viewport. The test GameMode should spawn `BP_RoadsideHatchbackDriving` and show the driver-seat camera.
 4. Hold **W** to accelerate. Steer with **A/D**. Hold **S** to brake, then keep holding it after stopping to reverse. Release **S**, then press **W** to return to forward driving. On a gamepad, use the right trigger, left trigger and left stick respectively.
 5. Check that steering returns to centre on release and that the car can stop and reverse without sticking. Press **Esc** to stop. Report any falling through the ground, unexpected rotation or lack of movement.
 

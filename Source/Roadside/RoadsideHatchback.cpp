@@ -60,6 +60,18 @@ ARoadsideHatchback::ARoadsideHatchback()
 
 	DrivingCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("DrivingCamera"));
 	DrivingCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+
+	DriverCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("DriverCamera"));
+	DriverCamera->SetupAttachment(GetMesh());
+	DriverCamera->SetRelativeLocation(FVector(-5.0f, -35.0f, 140.0f));
+	DriverCamera->SetRelativeRotation(FRotator(-2.0f, 0.0f, 0.0f));
+}
+
+void ARoadsideHatchback::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	DriverCamera->SetActive(bUseFirstPersonDrivingCamera);
+	DrivingCamera->SetActive(!bUseFirstPersonDrivingCamera);
 }
 
 void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

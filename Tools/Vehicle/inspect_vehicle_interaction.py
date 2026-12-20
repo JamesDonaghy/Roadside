@@ -30,5 +30,11 @@ for path in ['/Game/FirstPerson/Blueprints/BP_FirstPersonCharacter',
             raise RuntimeError(f'Automatic AI possession is enabled for {path}: {auto_ai}')
         mesh = default.get_components_by_class(unreal.SkeletalMeshComponent)[0]
         unreal.log(f'Roadside vehicle collision: {path} {mesh.get_collision_object_type()}')
+        if not default.get_editor_property('use_first_person_driving_camera'):
+            raise RuntimeError('First-person driving camera is disabled: ' + path)
+        camera = default.get_editor_property('driver_camera')
+        if not camera:
+            raise RuntimeError('Missing driver camera: ' + path)
+        unreal.log(f'Roadside driver camera: {path} {camera.get_editor_property("relative_location")}')
 mode = unreal.EditorAssetLibrary.load_blueprint_class('/Game/FirstPerson/Blueprints/BP_FirstPersonGameMode')
 unreal.log(f'Roadside interaction verified; first-person default pawn: {unreal.get_default_object(mode).get_editor_property("default_pawn_class")}')
