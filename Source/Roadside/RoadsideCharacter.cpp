@@ -17,6 +17,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Roadside.h"
 #include "RoadsideHatchback.h"
+#include "RoadsideVehiclePrompt.h"
+#include "TimerManager.h"
 
 ARoadsideCharacter::ARoadsideCharacter()
 {
@@ -78,6 +80,12 @@ void ARoadsideCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 				Options.bIgnoreAllPressedKeysUntilRelease = true;
 				VehicleInputSubsystem->AddMappingContext(VehicleInteractContext, 1, Options);
 				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideCharacter::InteractWithVehicle);
+				VehiclePrompt = URoadsideVehiclePrompt::CreateFor(PlayerController);
+				if (VehiclePrompt)
+				{
+					UpdateVehiclePrompt();
+					GetWorldTimerManager().SetTimer(VehiclePromptTimer, this, &ARoadsideCharacter::UpdateVehiclePrompt, 0.2f, true);
+				}
 			}
 		}
 	}
@@ -95,6 +103,14 @@ void ARoadsideCharacter::InteractWithVehicle()
 		return;
 	}
 
+	if (ARoadsideHatchback* Vehicle = FindNearbyVehicle())
+	{
+		Vehicle->EnterVehicle(this);
+	}
+}
+
+ARoadsideHatchback* ARoadsideCharacter::FindNearbyVehicle() const
+{
 	// Search around the character so interaction also works beside the car.
 	TArray<FOverlapResult> Overlaps;
 	FCollisionObjectQueryParams ObjectTypes;
@@ -108,7 +124,7 @@ void ARoadsideCharacter::InteractWithVehicle()
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
 		ARoadsideHatchback* Vehicle = Cast<ARoadsideHatchback>(Overlap.GetActor());
-		if (Vehicle && !Vehicle->GetController())
+		if (Vehicle && Vehicle->IsAvailableForEntry())
 		{
 			const double Distance = FVector::DistSquared(GetActorLocation(), Vehicle->GetActorLocation());
 			if (Distance < NearestDistance)
@@ -118,18 +134,30 @@ void ARoadsideCharacter::InteractWithVehicle()
 			}
 		}
 	}
-	if (NearestVehicle)
+	return NearestVehicle;
+}
+
+void ARoadsideCharacter::UpdateVehiclePrompt()
+{
+	if (VehiclePrompt)
 	{
-		NearestVehicle->EnterVehicle(this);
+		VehiclePrompt->SetPrompt(FindNearbyVehicle() ? NSLOCTEXT("RoadsideVehicle", "Enter", "[E] Enter vehicle") : FText::GetEmpty());
 	}
-	else
+}
+
+void ARoadsideCharacter::ClearVehiclePrompt()
+{
+	GetWorldTimerManager().ClearTimer(VehiclePromptTimer);
+	if (VehiclePrompt)
 	{
-		UE_LOG(LogRoadside, Verbose, TEXT("No unoccupied hatchback within interaction range"));
+		VehiclePrompt->RemoveFromParent();
+		VehiclePrompt = nullptr;
 	}
 }
 
 void ARoadsideCharacter::RemoveVehicleInteractionMapping()
 {
+	ClearVehiclePrompt();
 	if (VehicleInputSubsystem.IsValid() && VehicleInteractContext)
 	{
 		VehicleInputSubsystem->RemoveMappingContext(VehicleInteractContext);

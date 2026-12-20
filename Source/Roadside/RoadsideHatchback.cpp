@@ -12,6 +12,9 @@
 #include "RoadsideCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/World.h"
+#include "RoadsideVehiclePrompt.h"
+#include "TimerManager.h"
 
 ARoadsideHatchback::ARoadsideHatchback()
 {
@@ -99,6 +102,15 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		Options.bIgnoreAllPressedKeysUntilRelease = true;
 		InputSubsystem->AddMappingContext(VehicleInteractContext, 1, Options);
 		EnhancedInput->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideHatchback::ExitVehicle);
+		if (Driver.IsValid())
+		{
+			VehiclePrompt = URoadsideVehiclePrompt::CreateFor(PlayerController);
+			if (VehiclePrompt)
+			{
+				UpdateVehiclePrompt();
+				GetWorldTimerManager().SetTimer(VehiclePromptTimer, this, &ARoadsideHatchback::UpdateVehiclePrompt, 0.2f, true);
+			}
+		}
 	}
 
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
@@ -151,6 +163,7 @@ void ARoadsideHatchback::ClearDrivingInput()
 
 void ARoadsideHatchback::RemoveVehicleMapping()
 {
+	ClearVehiclePrompt();
 	if (InputSubsystem.IsValid() && VehicleMappingContext)
 	{
 		InputSubsystem->RemoveMappingContext(VehicleMappingContext);
@@ -164,7 +177,7 @@ void ARoadsideHatchback::RemoveVehicleMapping()
 
 void ARoadsideHatchback::EnterVehicle(ARoadsideCharacter* Character)
 {
-	if (!HasAuthority() || !IsValid(Character) || GetController() || Driver.IsValid())
+	if (!HasAuthority() || !IsValid(Character) || !IsAvailableForEntry())
 	{
 		return;
 	}
@@ -190,9 +203,25 @@ void ARoadsideHatchback::ExitVehicle()
 {
 	ARoadsideCharacter* Character = Driver.Get();
 	APlayerController* PlayerController = Cast<APlayerController>(GetController());
-	if (!HasAuthority() || !Character || !PlayerController || GetVelocity().Size() > 140.0f)
+	FVector ExitPosition;
+	if (!HasAuthority() || !Character || !PlayerController || !FindExitPosition(ExitPosition))
 	{
 		return;
+	}
+	Character->SetActorLocationAndRotation(ExitPosition, FRotator(0, GetActorRotation().Yaw, 0));
+	Character->SetActorEnableCollision(true);
+	Character->SetActorHiddenInGame(false);
+	Character->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	Driver.Reset();
+	PlayerController->Possess(Character);
+}
+
+bool ARoadsideHatchback::FindExitPosition(FVector& OutPosition) const
+{
+	ARoadsideCharacter* Character = Driver.Get();
+	if (!Character || !GetController() || GetVelocity().SizeSquared() > FMath::Square(140.0f))
+	{
+		return false;
 	}
 
 	UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
@@ -214,13 +243,28 @@ void ARoadsideHatchback::ExitVehicle()
 		{
 			continue;
 		}
-		Character->SetActorLocationAndRotation(ExitPosition, FRotator(0, GetActorRotation().Yaw, 0));
-		Character->SetActorEnableCollision(true);
-		Character->SetActorHiddenInGame(false);
-		Character->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-		Driver.Reset();
-		PlayerController->Possess(Character);
-		return;
+		OutPosition = ExitPosition;
+		return true;
+	}
+	return false;
+}
+
+void ARoadsideHatchback::UpdateVehiclePrompt()
+{
+	FVector ExitPosition;
+	if (VehiclePrompt)
+	{
+		VehiclePrompt->SetPrompt(FindExitPosition(ExitPosition) ? NSLOCTEXT("RoadsideVehicle", "Exit", "[E] Exit vehicle") : FText::GetEmpty());
+	}
+}
+
+void ARoadsideHatchback::ClearVehiclePrompt()
+{
+	GetWorldTimerManager().ClearTimer(VehiclePromptTimer);
+	if (VehiclePrompt)
+	{
+		VehiclePrompt->RemoveFromParent();
+		VehiclePrompt = nullptr;
 	}
 }
 

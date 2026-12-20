@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "WheeledVehiclePawn.h"
+#include "Engine/TimerHandle.h"
 #include "RoadsideHatchback.generated.h"
 
 class UCameraComponent;
@@ -10,6 +11,7 @@ class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class USpringArmComponent;
+class URoadsideVehiclePrompt;
 struct FInputActionValue;
 
 /** Base for the fictional front-engine, front-wheel-drive hatchback. */
@@ -21,6 +23,7 @@ class ROADSIDE_API ARoadsideHatchback : public AWheeledVehiclePawn
 public:
 	ARoadsideHatchback();
 	void EnterVehicle(ARoadsideCharacter* Character);
+	bool IsAvailableForEntry() const { return !GetController() && !Driver.IsValid(); }
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -70,6 +73,12 @@ private:
 	void ClearDrivingInput();
 	void RemoveVehicleMapping();
 	void ExitVehicle();
+	bool FindExitPosition(FVector& OutPosition) const;
+	void UpdateVehiclePrompt();
+	void ClearVehiclePrompt();
+	UPROPERTY(Transient)
+	TObjectPtr<URoadsideVehiclePrompt> VehiclePrompt;
+	FTimerHandle VehiclePromptTimer;
 	TWeakObjectPtr<ARoadsideCharacter> Driver;
 
 	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputSubsystem;

@@ -34,7 +34,7 @@ The existing code provides a first-person starting point. The built-in `ChaosVeh
 
 `BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Prompts, further handling tuning and a dedicated test environment remain unfinished. Stages 1–6 remain incomplete.
 
-The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. Interaction prompts remain unfinished.
+The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. A native UMG prompt shows the available enter or exit action on the local player's screen.
 
 The hatchback now defaults to a fixed first-person driver-seat camera. The chase camera remains available through the Blueprint camera setting. Free look from the seat and a detailed interior are not implemented.
 
@@ -51,7 +51,8 @@ The aligned prototype mesh and physics asset preserve the four wheel positions a
 - The user confirmed driving works. The interaction uses a shared Enhanced Input action on E or the left gamepad face button. Exit checks ground and capsule clearance on either side of the car and requires low speed. The editor target built and a commandlet verified saved input references. Play-in-Editor entry and exit retesting remains pending.
 - Placed pawns can receive an AI controller by default, which prevented entry. Hatchbacks now disable automatic AI possession and entry searches within a 250 cm sphere around the character. The editor build passed and a commandlet verified the Blueprint defaults. Interactive retesting remains pending.
 - The user confirmed entry works. The driver-seat camera is positioned at (-5, -35, 140) cm in chassis space. The editor target built with a separate module suffix while the editor was open, and a commandlet verified both Blueprint camera defaults. The view and possession transitions still need a playtest.
+- The user confirmed the driver-seat view works. Vehicle prompts now reuse the nearby-car and exit-clearance checks, updating every 0.2 seconds. They show keyboard labels and hide when the action is unavailable. The editor target built successfully. Visual prompt testing remains pending.
 
 ## Next step
 
-Verify the driver-seat view using `VEHICLE_PROTOTYPE_TEST.md`. Once it passes, add basic vehicle interaction prompts.
+Verify the prompts using `VEHICLE_PROTOTYPE_TEST.md`. Once they pass, create the basic flat-ground and road test environment.

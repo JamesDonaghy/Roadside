@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Engine/TimerHandle.h"
 #include "Logging/LogMacros.h"
 #include "RoadsideCharacter.generated.h"
 
@@ -14,6 +15,8 @@ class UCameraComponent;
 class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
+class URoadsideVehiclePrompt;
+class ARoadsideHatchback;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -94,7 +97,13 @@ protected:
 
 private:
 	void InteractWithVehicle();
+	ARoadsideHatchback* FindNearbyVehicle() const;
+	void UpdateVehiclePrompt();
+	void ClearVehiclePrompt();
 	void RemoveVehicleInteractionMapping();
+	UPROPERTY(Transient)
+	TObjectPtr<URoadsideVehiclePrompt> VehiclePrompt;
+	FTimerHandle VehiclePromptTimer;
 	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> VehicleInputSubsystem;
 	
 

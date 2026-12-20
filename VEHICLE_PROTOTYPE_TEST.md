@@ -15,7 +15,16 @@
 5. Drive with **W/A/S/D**. Stop completely, leave space beside the car and press **E** again. You should return to first-person walking beside it.
 6. Repeat entry and exit. Try pressing E while moving or with both sides blocked. The car should retain the driver until a safe exit is available. Press **Esc** to stop.
 
-The left gamepad face button also interacts. This prototype supports local single-player possession. There is no interaction prompt yet. If E does nothing, verify the first-person GameMode, distance and the placed vehicle's possession settings. Enter `Log LogRoadside Verbose` in the console to see interaction input and nearby-car diagnostics in the Output Log.
+The left gamepad face button also interacts. This prototype supports local single-player possession. If E does nothing, verify the first-person GameMode, distance and the placed vehicle's possession settings. Enter `Log LogRoadside Verbose` in the console to see interaction input in the Output Log.
+
+## Test interaction prompts
+
+1. Use the walking test above in `Lvl_FirstPerson` after rebuilding. Stand more than a few metres from the placed hatchback. No prompt should appear.
+2. Walk beside the car. **[E] Enter vehicle** should appear near the bottom centre of the screen. Move away and check that it disappears.
+3. Press **E** to enter. While stopped with clear space beside the car, **[E] Exit vehicle** should appear.
+4. Drive above walking speed or park with both sides blocked. The exit prompt should disappear until exiting is possible. Stop in a clear area and press **E** to exit.
+
+Prompts currently show the keyboard key, including when using a gamepad. The gamepad interaction button still works.
 
 ## Check the driver-seat view
 
