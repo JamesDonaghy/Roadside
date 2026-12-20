@@ -6,6 +6,18 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Remove the bonnet
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Walk to the front of the parked car. Aim down at the centre of the bonnet from close range. The prompt should change to **[E] Remove bonnet**.
+4. Press **E**. The bonnet should detach and fall. Walk around the car to inspect the opening.
+5. Aim away from the bonnet and press **E** beside the car to enter. Drive with **W/A/D**, brake with **S**, then exit with **E**. Press **Esc** to stop.
+
+The panel can be removed once per vehicle. It has simple collision and remains owned by the vehicle. Reinstallation is a later step. If the removal prompt does not appear, move closer and aim at the middle of the bonnet.
+
+For a clean asset import, run `configure_bonnet_collision.py` after `import_hatchback_bonnet.py` and `configure_hatchback_bonnet.py`. The collision script adds a convex shape if one is absent.
+
 ## Inspect the separate bonnet
 
 1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
@@ -13,7 +25,7 @@
 3. In **Details**, temporarily turn off **Visible** for `BonnetPanel`. Check that the bonnet surface disappears while the rest of the car remains. Restore visibility and discard any test changes when closing the Blueprint.
 4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`, press **Play**, enter with **E**, and drive with **W/A/D**. Brake with **S** and exit with **E**. Check the bonnet stays aligned and the car drives normally. Press **Esc** to stop.
 
-The bonnet has no separate collision or removal interaction yet. Its source is `ArtSource/Vehicle/RoadsideHatchbackBonnet.blend`. To reproduce the assets in a clean project, run `prepare_hatchback_bonnet.py` with Blender Python, then `import_hatchback_bonnet.py`, `configure_hatchback_bonnet.py` and `inspect_hatchback_bonnet.py` in the Unreal Python commandlet with the editor closed.
+The bonnet now supports removal during play. Temporarily changing visibility in the Blueprint does not test removal. Its source is `ArtSource/Vehicle/RoadsideHatchbackBonnet.blend`. To reproduce the assets in a clean project, run `prepare_hatchback_bonnet.py` with Blender Python, then `import_hatchback_bonnet.py`, `configure_hatchback_bonnet.py` and `inspect_hatchback_bonnet.py` in the Unreal Python commandlet with the editor closed.
 
 ## Inspect Stage 2 body panel mounts
 

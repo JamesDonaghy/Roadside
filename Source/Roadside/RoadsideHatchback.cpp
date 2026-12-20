@@ -85,7 +85,10 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
 	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
 	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
-	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// Query only while installed so the chassis keeps its existing physics.
+	BonnetPanel->SetCollisionResponseToAllChannels(ECR_Ignore);
+	BonnetPanel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -118,6 +121,48 @@ URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVe
 		}
 	}
 	return nullptr;
+}
+
+bool ARoadsideHatchback::CanRemoveBonnet() const
+{
+	return IsAvailableForEntry() && BonnetPanel && BonnetPanel->GetStaticMesh()
+		&& BonnetPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::Bonnet)
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+}
+
+bool ARoadsideHatchback::IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const
+{
+	if (!CanRemoveBonnet())
+	{
+		return false;
+	}
+	// Trace the panel directly because the chassis collision overlaps its surface.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(BonnetInteraction), false, Observer);
+	FHitResult PanelHit;
+	if (!BonnetPanel->LineTraceComponent(PanelHit, Start, End, Params))
+	{
+		return false;
+	}
+	Params.AddIgnoredActor(this);
+	FHitResult Obstruction;
+	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PanelHit.ImpactPoint, ECC_Visibility, Params);
+}
+
+bool ARoadsideHatchback::RemoveBonnet()
+{
+	if (!HasAuthority() || !CanRemoveBonnet())
+	{
+		return false;
+	}
+	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
+	BonnetPanel->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	BonnetPanel->SetCollisionProfileName(TEXT("PhysicsActor"));
+	// Avoid overlapping the chassis as the panel starts falling.
+	BonnetPanel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+	BonnetPanel->SetSimulatePhysics(true);
+	BonnetPanel->SetMassOverrideInKg(NAME_None, 18.0f, true);
+	BonnetPanel->SetPhysicsLinearVelocity(Velocity);
+	return true;
 }
 
 void ARoadsideHatchback::PostInitializeComponents()

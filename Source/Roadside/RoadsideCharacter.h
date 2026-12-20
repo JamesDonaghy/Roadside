@@ -98,6 +98,7 @@ protected:
 private:
 	void InteractWithVehicle();
 	ARoadsideHatchback* FindNearbyVehicle() const;
+	ARoadsideHatchback* FindTargetedBonnet() const;
 	void UpdateVehiclePrompt();
 	void ClearVehiclePrompt();
 	void RemoveVehicleInteractionMapping();

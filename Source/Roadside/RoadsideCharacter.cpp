@@ -103,6 +103,11 @@ void ARoadsideCharacter::InteractWithVehicle()
 		return;
 	}
 
+	if (ARoadsideHatchback* Vehicle = FindTargetedBonnet())
+	{
+		Vehicle->RemoveBonnet();
+		return;
+	}
 	if (ARoadsideHatchback* Vehicle = FindNearbyVehicle())
 	{
 		Vehicle->EnterVehicle(this);
@@ -137,11 +142,30 @@ ARoadsideHatchback* ARoadsideCharacter::FindNearbyVehicle() const
 	return NearestVehicle;
 }
 
+ARoadsideHatchback* ARoadsideCharacter::FindTargetedBonnet() const
+{
+	ARoadsideHatchback* Vehicle = FindNearbyVehicle();
+	if (!Vehicle || !FirstPersonCameraComponent)
+	{
+		return nullptr;
+	}
+	const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
+	const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 300.0f;
+	return Vehicle->IsBonnetInSight(Start, End, this) ? Vehicle : nullptr;
+}
+
 void ARoadsideCharacter::UpdateVehiclePrompt()
 {
 	if (VehiclePrompt)
 	{
-		VehiclePrompt->SetPrompt(FindNearbyVehicle() ? NSLOCTEXT("RoadsideVehicle", "Enter", "[E] Enter vehicle") : FText::GetEmpty());
+		if (FindTargetedBonnet())
+		{
+			VehiclePrompt->SetPrompt(NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
+		}
+		else
+		{
+			VehiclePrompt->SetPrompt(FindNearbyVehicle() ? NSLOCTEXT("RoadsideVehicle", "Enter", "[E] Enter vehicle") : FText::GetEmpty());
+		}
 	}
 }
 

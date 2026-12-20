@@ -62,8 +62,10 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - Stage 2 begins with typed scene components for the four doors, bonnet and rear hatch. The hatchback exposes `FindVehicleMount` for looking up their chassis-relative transforms. These mounts are verified in an Unreal commandlet. The user confirmed the mounts work.
 
-- The bonnet is now a separate static mesh component attached to `BonnetMount`. The matching chassis mesh omits its top surface and retains the existing skeleton and physics asset. The bonnet is visual only and cannot be detached during play yet. The editor build and saved asset checks passed. Visual testing remains pending.
+- The bonnet is now a separate static mesh component attached to `BonnetMount`. The matching chassis mesh omits its top surface and retains the existing skeleton and physics asset. The user confirmed the separate bonnet works. The editor build and saved asset checks passed.
+
+- Aiming at the bonnet of a parked, unoccupied hatchback offers removal with E. The panel detaches and simulates physics using simple collision. It remains owned by the vehicle, so its lifetime is tied to the car. Reinstallation is not implemented. The editor build and saved collision settings passed. Interactive removal testing remains pending.
 
 ## Next step
 
-Inspect the bonnet in `BP_RoadsideHatchbackDriving` and test driving in `Lvl_VehicleTest`. After visual confirmation, implement removal of the bonnet as a focused next step.
+Test bonnet removal in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, implement reattachment as the next focused feature.

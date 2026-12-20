@@ -27,6 +27,14 @@ public:
 	void EnterVehicle(ARoadsideCharacter* Character);
 	bool IsAvailableForEntry() const { return !GetController() && !Driver.IsValid(); }
 
+	/** Whether the parked vehicle has a bonnet that can be removed. */
+	bool CanRemoveBonnet() const;
+	bool IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const;
+
+	/** Detaches the bonnet in world space and enables its physics. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool RemoveBonnet();
+
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
 	URoadsideVehicleMountComponent* FindVehicleMount(ERoadsideVehicleMountType MountType) const;
