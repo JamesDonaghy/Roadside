@@ -36,6 +36,8 @@ public:
 	bool CanReattachFrontRightDoor() const;
 	bool CanRemoveRearLeftDoor() const;
 	bool CanReattachRearLeftDoor() const;
+	bool CanRemoveRearRightDoor() const;
+	bool CanReattachRearRightDoor() const;
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
 	/** Detaches the bonnet in world space and enables its physics. */
@@ -70,6 +72,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
 	bool ReattachRearLeftDoor();
 
+	/** Detaches the rear right door of a parked vehicle. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool RemoveRearRightDoor();
+
+	/** Snaps the nearby rear right door back onto its original mount. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool ReattachRearRightDoor();
+
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
 	URoadsideVehicleMountComponent* FindVehicleMount(ERoadsideVehicleMountType MountType) const;
@@ -99,6 +109,10 @@ protected:
 	/** Separate door attached to RearLeftDoorMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
 	TObjectPtr<UStaticMeshComponent> RearLeftDoorPanel;
+
+	/** Separate door attached to RearRightDoorMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
+	TObjectPtr<UStaticMeshComponent> RearRightDoorPanel;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
