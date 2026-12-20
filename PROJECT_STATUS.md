@@ -32,7 +32,7 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`.
 
-`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Prompts, further handling tuning and a dedicated test environment remain unfinished. Stages 1–6 remain incomplete.
+`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Handling evaluation and final tuning remain unfinished. Stages 1–6 remain incomplete.
 
 The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. A native UMG prompt shows the available enter or exit action on the local player's screen.
 
@@ -40,7 +40,7 @@ The hatchback now defaults to a fixed first-person driver-seat camera. The chase
 
 `/Game/Vehicle/Maps/Lvl_VehicleTest` provides a flat ground area, a straight marked road, movable daylight, a player start and a placed hatchback. It uses the first-person GameMode for walking and vehicle entry. Project startup defaults remain unchanged. The road markings are visual and the ground supplies continuous collision.
 
-The aligned prototype mesh and physics asset preserve the four wheel positions and use an upright chassis bone. Both hatchback Blueprints now use these assets. The 1,100 kg pawn enables physics simulation and overrides its chassis-local center of mass to (10, 0, 55) cm. Front and rear spring rates are 180 and 160, with preloads of 20 and 15 and damping ratios of 0.75. These are initial tuning values pending live testing.
+The aligned prototype rig and physics asset preserve the four wheel positions and use an upright chassis bone. Both hatchback Blueprints use the cabin mesh with this rig and physics asset. The 1,100 kg pawn enables physics simulation and overrides its chassis-local center of mass to (10, 0, 55) cm. Front and rear spring rates are 180 and 160, with preloads of 20 and 15 and damping ratios of 0.75. These are initial tuning values pending live testing.
 
 ## Implementation decisions
 
@@ -56,8 +56,10 @@ The aligned prototype mesh and physics asset preserve the four wheel positions a
 - The user confirmed the driver-seat view works. Vehicle prompts now reuse the nearby-car and exit-clearance checks, updating every 0.2 seconds. They show keyboard labels and hide when the action is unavailable. The editor target built successfully. Visual prompt testing remains pending.
 - The user confirmed prompts work. The dedicated vehicle test map and four materials were created in Unreal. A fresh commandlet verified its GameMode, vehicle, road markings and movable lights. The user confirmed the map works.
 
-- A cabin mesh adds a translucent, two-sided windshield and removes the opaque inner face. Both hatchback Blueprints use the new mesh with the existing aligned skeleton and physics asset. A fresh Unreal commandlet verified the saved settings. The driver view still needs an interactive check. The interior and seated free look remain unfinished.
+- A cabin mesh adds a translucent, two-sided windshield and removes the opaque inner face. Both hatchback Blueprints use the new mesh with the existing aligned skeleton and physics asset. A fresh Unreal commandlet verified the saved settings. The user confirmed forward visibility works. The interior and seated free look remain unfinished.
+
+- The hatchback now uses an explicit speed-sensitive steering curve. Full steering is available at low speed and authority decreases with speed. The `RoadsideEditor` build passed and an Unreal commandlet verified both Blueprint defaults. Driving feel still requires a playtest.
 
 ## Next step
 
-Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` and verify the forward view through the new windshield. Then assess handling on the test route before advancing beyond Stage 1.
+Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` to evaluate low-speed turns and faster lane changes. Adjust handling based on playtest feedback before advancing beyond Stage 1.

@@ -6,6 +6,16 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Evaluate speed-sensitive steering
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject` in UE 5.9.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`, press **Play**, walk to the car and press **E**.
+3. At low speed, use short **A/D** inputs and then hold one to check that tight turns remain manageable. Release steering and check that it returns toward centre.
+4. Drive along the road with **W**. At a higher speed, use short **A/D** inputs to change lanes. Check that the car responds smoothly and remains controllable. Avoid holding full steering at speed during this check.
+5. Brake with **S**, stop, and exit with **E**. Press **Esc** to stop. Note any twitchiness, sluggishness or excessive sliding and the approximate speed where it happens.
+
+The steering curve uses MPH and is defined in `RoadsideHatchback.cpp`. The initial values allow full steering at low speed and reduce it progressively at higher speeds. Suspension and drivetrain tuning remain unchanged.
+
 ## Check windshield visibility
 
 1. Close the editor and build `RoadsideEditor` with **Development Editor / Win64**. Reopen `Roadside.uproject`.
