@@ -72,8 +72,14 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The front left door can now be removed with E when targeted on a parked, unoccupied vehicle. It detaches and simulates physics with convex collision. The user confirmed door removal works. The editor build and saved Blueprint settings passed.
 
-- The front left door can be reattached with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. Door and bonnet now share the snapping code. The editor build and saved defaults passed. Interactive door reattachment testing remains pending.
+- The front left door can be reattached with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. Door and bonnet now share the snapping code. The editor build and saved defaults passed. The user confirmed front left door reattachment works.
+
+- The front right door is now a separate visual mesh attached to `FrontRightDoorMount`. The chassis retains the bonnet and front left door. The user confirmed the separate right door works. The editor build and saved asset checks passed.
+
+- The front right door now detaches with E when targeted on a parked, unoccupied vehicle. It uses convex collision and the existing panel physics. The user confirmed removal works. The editor build and saved settings passed.
+
+- The front right door can now reattach with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. It uses the shared panel snapping code. The editor build and saved defaults passed. Interactive reattachment testing remains pending.
 
 ## Next step
 
-Test front left door removal and reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, continue separating the remaining body panels.
+Test front right door removal and reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, continue separating the rear doors.
