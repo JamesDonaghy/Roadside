@@ -30,8 +30,13 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 ## Roadmap progress
 
-The existing code provides a first-person starting point. No Roadside driving vehicle, Chaos Vehicles integration, vehicle entry/exit, driving camera, vehicle interaction prompts or dedicated driving test environment was identified in the inspected source and map inventory. Stages 1–6 remain unverified or unimplemented for the intended game. Later world and survival systems are outside the immediate scope.
+The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is now enabled in `Roadside.uproject` as the first Stage 1 setup step. No Roadside driving vehicle, vehicle entry/exit, driving camera, vehicle interaction prompts or dedicated driving test environment was identified in the inspected source and map inventory. Stages 1–6 remain incomplete. Later world and survival systems are outside the immediate scope.
+
+## Implementation decisions
+
+- Enable the engine-provided Chaos Vehicles plugin without adding unused C++ dependencies. Add the `ChaosVehicles` module dependency when the first vehicle class needs it. The installed UE 5.9 plugin descriptor marks this plugin experimental.
+- The `RoadsideEditor` Development target built successfully using a separate generated module suffix. The standard output DLL was in use during the first link attempt. Editor startup and Play in Editor remain unverified.
 
 ## Next step
 
-Open the project in UE 5.9 and verify the existing first-person map and input. Then begin Stage 1 with a small task to establish Chaos Vehicles support and a basic fictional FWD hatchback prototype. Keep entry/exit, prompts and further tuning as separate tasks. Confirm the prototype in a simple test map before advancing.
+Build and open the project in UE 5.9 to verify the plugin loads and the existing first-person map still works. Next, create a minimal fictional FWD hatchback prototype using Chaos Vehicles. Keep entry/exit, prompts and further tuning as separate tasks. Confirm the prototype in a simple test map before advancing.
