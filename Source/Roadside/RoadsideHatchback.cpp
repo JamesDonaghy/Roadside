@@ -92,6 +92,9 @@ ARoadsideHatchback::ARoadsideHatchback()
 	FrontRightDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontRightDoorPanel"));
 	FrontRightDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::FrontRightDoor));
 	SetPanelInstalledCollision(FrontRightDoorPanel);
+	RearLeftDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearLeftDoorPanel"));
+	RearLeftDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearLeftDoor));
+	SetPanelInstalledCollision(RearLeftDoorPanel);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -148,6 +151,11 @@ bool ARoadsideHatchback::CanReattachFrontRightDoor() const
 	return CanReattachPanel(FrontRightDoorPanel, ERoadsideVehicleMountType::FrontRightDoor);
 }
 
+bool ARoadsideHatchback::CanReattachRearLeftDoor() const
+{
+	return CanReattachPanel(RearLeftDoorPanel, ERoadsideVehicleMountType::RearLeftDoor);
+}
+
 bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
 {
 	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
@@ -168,6 +176,13 @@ bool ARoadsideHatchback::CanRemoveFrontRightDoor() const
 {
 	return IsAvailableForEntry() && FrontRightDoorPanel && FrontRightDoorPanel->GetStaticMesh()
 		&& FrontRightDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::FrontRightDoor)
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+}
+
+bool ARoadsideHatchback::CanRemoveRearLeftDoor() const
+{
+	return IsAvailableForEntry() && RearLeftDoorPanel && RearLeftDoorPanel->GetStaticMesh()
+		&& RearLeftDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearLeftDoor)
 		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
@@ -202,6 +217,10 @@ ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& S
 	if ((CanRemoveFrontRightDoor() || CanReattachFrontRightDoor()) && IsPanelInSight(FrontRightDoorPanel, Start, End, Observer))
 	{
 		return ERoadsideVehicleMountType::FrontRightDoor;
+	}
+	if ((CanRemoveRearLeftDoor() || CanReattachRearLeftDoor()) && IsPanelInSight(RearLeftDoorPanel, Start, End, Observer))
+	{
+		return ERoadsideVehicleMountType::RearLeftDoor;
 	}
 	return ERoadsideVehicleMountType::None;
 }
@@ -248,6 +267,16 @@ bool ARoadsideHatchback::RemoveFrontRightDoor()
 	return true;
 }
 
+bool ARoadsideHatchback::RemoveRearLeftDoor()
+{
+	if (!HasAuthority() || !CanRemoveRearLeftDoor())
+	{
+		return false;
+	}
+	DetachPanel(RearLeftDoorPanel, 30.0f);
+	return true;
+}
+
 void ARoadsideHatchback::SetPanelInstalledCollision(UStaticMeshComponent* Panel)
 {
 	// Query only while installed so the chassis keeps its existing physics.
@@ -269,6 +298,11 @@ bool ARoadsideHatchback::ReattachFrontLeftDoor()
 bool ARoadsideHatchback::ReattachFrontRightDoor()
 {
 	return HasAuthority() && CanReattachFrontRightDoor() && ReattachPanel(FrontRightDoorPanel, ERoadsideVehicleMountType::FrontRightDoor);
+}
+
+bool ARoadsideHatchback::ReattachRearLeftDoor()
+{
+	return HasAuthority() && CanReattachRearLeftDoor() && ReattachPanel(RearLeftDoorPanel, ERoadsideVehicleMountType::RearLeftDoor);
 }
 
 bool ARoadsideHatchback::ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type)

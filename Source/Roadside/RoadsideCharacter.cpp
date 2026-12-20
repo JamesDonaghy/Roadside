@@ -128,6 +128,17 @@ void ARoadsideCharacter::InteractWithVehicle()
 				Vehicle->RemoveFrontRightDoor();
 			}
 		}
+		else if (PanelType == ERoadsideVehicleMountType::RearLeftDoor)
+		{
+			if (Vehicle->CanReattachRearLeftDoor())
+			{
+				Vehicle->ReattachRearLeftDoor();
+			}
+			else
+			{
+				Vehicle->RemoveRearLeftDoor();
+			}
+		}
 		else if (Vehicle->CanReattachBonnet())
 		{
 			Vehicle->ReattachBonnet();
@@ -204,6 +215,12 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontRightDoor()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontRightDoor", "[E] Reattach front right door")
 					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontRightDoor", "[E] Remove front right door"));
+			}
+			else if (PanelType == ERoadsideVehicleMountType::RearLeftDoor)
+			{
+				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearLeftDoor()
+					? NSLOCTEXT("RoadsideVehicle", "ReattachRearLeftDoor", "[E] Reattach rear left door")
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearLeftDoor", "[E] Remove rear left door"));
 			}
 			else
 			{
