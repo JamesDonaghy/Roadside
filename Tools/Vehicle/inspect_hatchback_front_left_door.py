@@ -1,0 +1,26 @@
+"""Verify the saved front left door and chassis on both hatchback Blueprints."""
+import unreal
+
+root = '/Game/Vehicle/Prototype'
+body = unreal.EditorAssetLibrary.load_asset(root + '/SK_RoadsideHatchbackDoorBody')
+door = unreal.EditorAssetLibrary.load_asset(root + '/SM_RoadsideHatchbackFrontLeftDoor')
+bonnet = unreal.EditorAssetLibrary.load_asset(root + '/SM_RoadsideHatchbackBonnet')
+original = unreal.EditorAssetLibrary.load_asset(root + '/SK_RoadsideHatchbackBonnetBody')
+assert body and door and bonnet and original
+assert body.get_editor_property('skeleton') == original.get_editor_property('skeleton')
+assert body.get_editor_property('physics_asset') == original.get_editor_property('physics_asset')
+bones = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).list_bones(body)
+assert {'chassis', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'} <= {
+    str(b.get_editor_property('name')) for b in bones}
+for name in ['BP_RoadsideHatchback', 'BP_RoadsideHatchbackDriving']:
+    cls = unreal.EditorAssetLibrary.load_blueprint_class(root + '/' + name)
+    vehicle = unreal.get_default_object(cls)
+    mesh = vehicle.get_components_by_class(unreal.SkeletalMeshComponent)[0]
+    panel = vehicle.get_editor_property('front_left_door_panel')
+    assert mesh.get_editor_property('skeletal_mesh_asset') == body
+    assert panel.get_editor_property('static_mesh') == door
+    assert panel.get_attach_parent() == vehicle.find_vehicle_mount(unreal.RoadsideVehicleMountType.FRONT_LEFT_DOOR)
+    assert panel.get_editor_property('relative_location').is_nearly_zero()
+    assert panel.get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION
+    assert vehicle.get_editor_property('bonnet_panel').get_editor_property('static_mesh') == bonnet
+    unreal.log(f'Roadside front left door verified for {name}')

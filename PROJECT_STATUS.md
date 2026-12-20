@@ -66,8 +66,10 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - Aiming at the bonnet of a parked, unoccupied hatchback offers removal with E. The panel detaches and simulates physics using simple collision. It remains owned by the vehicle, so its lifetime is tied to the car. The user confirmed removal works. The editor build and saved collision settings passed.
 
-- A loose bonnet can be reattached with E when targeted near its parked vehicle. It snaps to `BonnetMount` within 300 cm and resumes query-only collision. The editor build and saved defaults passed. Interactive reattachment testing remains pending.
+- A loose bonnet can be reattached with E when targeted near its parked vehicle. It snaps to `BonnetMount` within 300 cm and resumes query-only collision. The editor build and saved defaults passed. The user confirmed reattachment works.
+
+- The front left door is now a separate visual mesh attached to `FrontLeftDoorMount`. The matching chassis retains the bonnet, skeleton and physics setup. Door removal and collision are not implemented. The editor build and saved asset checks passed. Visual playtesting remains pending.
 
 ## Next step
 
-Test bonnet removal and reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, continue separating the remaining body panels.
+Inspect the front left door in `BP_RoadsideHatchbackDriving` and drive in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, implement removal and reattachment for this door as separate steps.

@@ -6,6 +6,15 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Inspect the separate front left door
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving`. Select `FrontLeftDoorPanel` in **Components**. It should be attached to `FrontLeftDoorMount`.
+3. Temporarily disable **Visible** for the panel in **Details**. The front left door should disappear while the rest of the car remains. Restore visibility and discard the temporary change.
+4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`, press **Play**, enter with **E**, drive with **W/A/D**, brake with **S**, and exit with **E**. Check that the door stays aligned and the bonnet still removes and reattaches.
+
+The door is visual only for now. To reproduce the assets in a clean project, run `prepare_hatchback_front_left_door.py` with Blender Python, then `import_hatchback_front_left_door.py`, `configure_hatchback_front_left_door.py` and `inspect_hatchback_front_left_door.py` in the Unreal Python commandlet with the editor closed.
+
 ## Reattach the bonnet
 
 1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.

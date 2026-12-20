@@ -86,6 +86,9 @@ ARoadsideHatchback::ARoadsideHatchback()
 	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
 	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
 	SetBonnetInstalledCollision();
+	FrontLeftDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftDoorPanel"));
+	FrontLeftDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::FrontLeftDoor));
+	FrontLeftDoorPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
