@@ -30,13 +30,14 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 ## Roadmap progress
 
-The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is now enabled in `Roadside.uproject` as the first Stage 1 setup step. No Roadside driving vehicle, vehicle entry/exit, driving camera, vehicle interaction prompts or dedicated driving test environment was identified in the inspected source and map inventory. Stages 1–6 remain incomplete. Later world and survival systems are outside the immediate scope.
+The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` now provides a Chaos wheeled pawn base with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. A suitable skeletal mesh and physics asset, driving inputs, entry/exit, driving camera, prompts and a dedicated test environment remain to be created. Stages 1–6 remain incomplete.
 
 ## Implementation decisions
 
-- Enable the engine-provided Chaos Vehicles plugin without adding unused C++ dependencies. Add the `ChaosVehicles` module dependency when the first vehicle class needs it. The installed UE 5.9 plugin descriptor marks this plugin experimental.
-- The `RoadsideEditor` Development target built successfully using a separate generated module suffix. The standard output DLL was in use during the first link attempt. Editor startup and Play in Editor remain unverified.
+- The installed UE 5.9 Chaos Vehicles plugin descriptor marks it experimental. `Roadside` now depends on `ChaosVehicles` for the hatchback class.
+- The `RoadsideEditor` Development target built successfully with a separate generated module suffix. The user confirmed the earlier plugin test passed. The new hatchback has not been tested in the editor.
+- The initial wheel bone names are `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`. The pawn requires a matching skeletal mesh with a physics asset before it can simulate. Initial mass and wheel dimensions are provisional.
 
 ## Next step
 
-Build and open the project in UE 5.9 to verify the plugin loads and the existing first-person map still works. Next, create a minimal fictional FWD hatchback prototype using Chaos Vehicles. Keep entry/exit, prompts and further tuning as separate tasks. Confirm the prototype in a simple test map before advancing.
+Follow `VEHICLE_PROTOTYPE_TEST.md` to inspect the new class defaults. Next, supply a fictional hatchback skeletal mesh and physics asset, then add driving inputs in a separate increment. Keep entry/exit, prompts and further tuning as separate tasks.

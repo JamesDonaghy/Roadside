@@ -15,6 +15,7 @@ public class Roadside : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
+			"ChaosVehicles",
 			"AIModule",
 			"StateTreeModule",
 			"GameplayStateTreeModule",
