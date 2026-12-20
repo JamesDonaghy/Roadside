@@ -30,7 +30,9 @@ public:
 	/** Whether the parked vehicle has a bonnet that can be removed. */
 	bool CanRemoveBonnet() const;
 	bool CanReattachBonnet() const;
-	bool IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const;
+	bool CanRemoveFrontLeftDoor() const;
+	bool CanReattachFrontLeftDoor() const;
+	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
 	/** Detaches the bonnet in world space and enables its physics. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
@@ -39,6 +41,14 @@ public:
 	/** Snaps a nearby loose bonnet back onto its original mount. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
 	bool ReattachBonnet();
+
+	/** Detaches the front left door of a parked vehicle. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool RemoveFrontLeftDoor();
+
+	/** Snaps the nearby front left door back onto its original mount. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool ReattachFrontLeftDoor();
 
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
@@ -58,7 +68,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
 	TObjectPtr<UStaticMeshComponent> BonnetPanel;
 
-	/** Separate visual door attached to FrontLeftDoorMount. */
+	/** Separate door attached to FrontLeftDoorMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
 	TObjectPtr<UStaticMeshComponent> FrontLeftDoorPanel;
 
@@ -95,7 +105,11 @@ protected:
 	TObjectPtr<UInputMappingContext> VehicleInteractContext;
 
 private:
-	void SetBonnetInstalledCollision();
+	void SetPanelInstalledCollision(UStaticMeshComponent* Panel);
+	bool IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer) const;
+	void DetachPanel(UStaticMeshComponent* Panel, float MassKg);
+	bool CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const;
+	bool ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type);
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
 	void SteeringInput(const FInputActionValue& Value);

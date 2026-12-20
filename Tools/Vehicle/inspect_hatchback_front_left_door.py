@@ -7,6 +7,9 @@ door = unreal.EditorAssetLibrary.load_asset(root + '/SM_RoadsideHatchbackFrontLe
 bonnet = unreal.EditorAssetLibrary.load_asset(root + '/SM_RoadsideHatchbackBonnet')
 original = unreal.EditorAssetLibrary.load_asset(root + '/SK_RoadsideHatchbackBonnetBody')
 assert body and door and bonnet and original
+unreal.load_module('StaticMeshEditor')
+editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+assert editor.get_simple_collision_count(door) + editor.get_convex_collision_count(door) > 0
 assert body.get_editor_property('skeleton') == original.get_editor_property('skeleton')
 assert body.get_editor_property('physics_asset') == original.get_editor_property('physics_asset')
 bones = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).list_bones(body)
@@ -21,6 +24,6 @@ for name in ['BP_RoadsideHatchback', 'BP_RoadsideHatchbackDriving']:
     assert panel.get_editor_property('static_mesh') == door
     assert panel.get_attach_parent() == vehicle.find_vehicle_mount(unreal.RoadsideVehicleMountType.FRONT_LEFT_DOOR)
     assert panel.get_editor_property('relative_location').is_nearly_zero()
-    assert panel.get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION
+    assert panel.get_collision_enabled() == unreal.CollisionEnabled.QUERY_ONLY
     assert vehicle.get_editor_property('bonnet_panel').get_editor_property('static_mesh') == bonnet
     unreal.log(f'Roadside front left door verified for {name}')

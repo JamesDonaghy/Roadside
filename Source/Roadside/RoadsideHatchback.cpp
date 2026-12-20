@@ -85,10 +85,10 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
 	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
 	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
-	SetBonnetInstalledCollision();
+	SetPanelInstalledCollision(BonnetPanel);
 	FrontLeftDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftDoorPanel"));
 	FrontLeftDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::FrontLeftDoor));
-	FrontLeftDoorPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetPanelInstalledCollision(FrontLeftDoorPanel);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -132,23 +132,40 @@ bool ARoadsideHatchback::CanRemoveBonnet() const
 
 bool ARoadsideHatchback::CanReattachBonnet() const
 {
-	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(ERoadsideVehicleMountType::Bonnet);
-	return IsAvailableForEntry() && Mount && BonnetPanel && BonnetPanel->GetStaticMesh()
-		&& !BonnetPanel->GetAttachParent() && BonnetPanel->IsSimulatingPhysics()
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
-		&& FVector::DistSquared(BonnetPanel->GetComponentLocation(), Mount->GetComponentLocation()) <= FMath::Square(300.0f);
+	return CanReattachPanel(BonnetPanel, ERoadsideVehicleMountType::Bonnet);
 }
 
-bool ARoadsideHatchback::IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const
+bool ARoadsideHatchback::CanReattachFrontLeftDoor() const
 {
-	if (!CanRemoveBonnet() && !CanReattachBonnet())
+	return CanReattachPanel(FrontLeftDoorPanel, ERoadsideVehicleMountType::FrontLeftDoor);
+}
+
+bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
+{
+	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
+	return IsAvailableForEntry() && Mount && Panel && Panel->GetStaticMesh()
+		&& !Panel->GetAttachParent() && Panel->IsSimulatingPhysics()
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
+		&& FVector::DistSquared(Panel->GetComponentLocation(), Mount->GetComponentLocation()) <= FMath::Square(300.0f);
+}
+
+bool ARoadsideHatchback::CanRemoveFrontLeftDoor() const
+{
+	return IsAvailableForEntry() && FrontLeftDoorPanel && FrontLeftDoorPanel->GetStaticMesh()
+		&& FrontLeftDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::FrontLeftDoor)
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+}
+
+bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer) const
+{
+	if (!Panel)
 	{
 		return false;
 	}
 	// Trace the panel directly because the chassis collision overlaps its surface.
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(BonnetInteraction), false, Observer);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(PanelInteraction), false, Observer);
 	FHitResult PanelHit;
-	if (!BonnetPanel->LineTraceComponent(PanelHit, Start, End, Params))
+	if (!Panel->LineTraceComponent(PanelHit, Start, End, Params))
 	{
 		return false;
 	}
@@ -157,49 +174,87 @@ bool ARoadsideHatchback::IsBonnetInSight(const FVector& Start, const FVector& En
 	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PanelHit.ImpactPoint, ECC_Visibility, Params);
 }
 
+ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const
+{
+	if ((CanRemoveBonnet() || CanReattachBonnet()) && IsPanelInSight(BonnetPanel, Start, End, Observer))
+	{
+		return ERoadsideVehicleMountType::Bonnet;
+	}
+	if ((CanRemoveFrontLeftDoor() || CanReattachFrontLeftDoor()) && IsPanelInSight(FrontLeftDoorPanel, Start, End, Observer))
+	{
+		return ERoadsideVehicleMountType::FrontLeftDoor;
+	}
+	return ERoadsideVehicleMountType::None;
+}
+
+void ARoadsideHatchback::DetachPanel(UStaticMeshComponent* Panel, float MassKg)
+{
+	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
+	Panel->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	Panel->SetCollisionProfileName(TEXT("PhysicsActor"));
+	// Avoid overlapping the chassis as the panel starts falling.
+	Panel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+	Panel->SetSimulatePhysics(true);
+	Panel->SetMassOverrideInKg(NAME_None, MassKg, true);
+	Panel->SetPhysicsLinearVelocity(Velocity);
+}
+
 bool ARoadsideHatchback::RemoveBonnet()
 {
 	if (!HasAuthority() || !CanRemoveBonnet())
 	{
 		return false;
 	}
-	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
-	BonnetPanel->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-	BonnetPanel->SetCollisionProfileName(TEXT("PhysicsActor"));
-	// Avoid overlapping the chassis as the panel starts falling.
-	BonnetPanel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
-	BonnetPanel->SetSimulatePhysics(true);
-	BonnetPanel->SetMassOverrideInKg(NAME_None, 18.0f, true);
-	BonnetPanel->SetPhysicsLinearVelocity(Velocity);
+	DetachPanel(BonnetPanel, 18.0f);
 	return true;
 }
 
-void ARoadsideHatchback::SetBonnetInstalledCollision()
+bool ARoadsideHatchback::RemoveFrontLeftDoor()
+{
+	if (!HasAuthority() || !CanRemoveFrontLeftDoor())
+	{
+		return false;
+	}
+	DetachPanel(FrontLeftDoorPanel, 30.0f);
+	return true;
+}
+
+void ARoadsideHatchback::SetPanelInstalledCollision(UStaticMeshComponent* Panel)
 {
 	// Query only while installed so the chassis keeps its existing physics.
-	BonnetPanel->SetCollisionResponseToAllChannels(ECR_Ignore);
-	BonnetPanel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Panel->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Panel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Panel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
 bool ARoadsideHatchback::ReattachBonnet()
 {
-	if (!HasAuthority() || !CanReattachBonnet())
+	return HasAuthority() && CanReattachBonnet() && ReattachPanel(BonnetPanel, ERoadsideVehicleMountType::Bonnet);
+}
+
+bool ARoadsideHatchback::ReattachFrontLeftDoor()
+{
+	return HasAuthority() && CanReattachFrontLeftDoor() && ReattachPanel(FrontLeftDoorPanel, ERoadsideVehicleMountType::FrontLeftDoor);
+}
+
+bool ARoadsideHatchback::ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type)
+{
+	URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
+	if (!Panel || !Mount)
 	{
 		return false;
 	}
-	URoadsideVehicleMountComponent* Mount = FindVehicleMount(ERoadsideVehicleMountType::Bonnet);
-	BonnetPanel->SetSimulatePhysics(false);
-	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (!BonnetPanel->AttachToComponent(Mount, FAttachmentTransformRules::SnapToTargetNotIncludingScale))
+	Panel->SetSimulatePhysics(false);
+	Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (!Panel->AttachToComponent(Mount, FAttachmentTransformRules::SnapToTargetNotIncludingScale))
 	{
-		BonnetPanel->SetCollisionProfileName(TEXT("PhysicsActor"));
-		BonnetPanel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
-		BonnetPanel->SetSimulatePhysics(true);
+		Panel->SetCollisionProfileName(TEXT("PhysicsActor"));
+		Panel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+		Panel->SetSimulatePhysics(true);
 		return false;
 	}
-	BonnetPanel->SetRelativeTransform(FTransform::Identity);
-	SetBonnetInstalledCollision();
+	Panel->SetRelativeTransform(FTransform::Identity);
+	SetPanelInstalledCollision(Panel);
 	return true;
 }
 

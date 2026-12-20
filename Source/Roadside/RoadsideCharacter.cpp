@@ -103,9 +103,21 @@ void ARoadsideCharacter::InteractWithVehicle()
 		return;
 	}
 
-	if (ARoadsideHatchback* Vehicle = FindTargetedBonnet())
+	ERoadsideVehicleMountType PanelType;
+	if (ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PanelType))
 	{
-		if (Vehicle->CanReattachBonnet())
+		if (PanelType == ERoadsideVehicleMountType::FrontLeftDoor)
+		{
+			if (Vehicle->CanReattachFrontLeftDoor())
+			{
+				Vehicle->ReattachFrontLeftDoor();
+			}
+			else
+			{
+				Vehicle->RemoveFrontLeftDoor();
+			}
+		}
+		else if (Vehicle->CanReattachBonnet())
 		{
 			Vehicle->ReattachBonnet();
 		}
@@ -149,8 +161,9 @@ ARoadsideHatchback* ARoadsideCharacter::FindNearbyVehicle() const
 	return NearestVehicle;
 }
 
-ARoadsideHatchback* ARoadsideCharacter::FindTargetedBonnet() const
+ARoadsideHatchback* ARoadsideCharacter::FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const
 {
+	OutType = ERoadsideVehicleMountType::None;
 	ARoadsideHatchback* Vehicle = FindNearbyVehicle();
 	if (!Vehicle || !FirstPersonCameraComponent)
 	{
@@ -158,18 +171,29 @@ ARoadsideHatchback* ARoadsideCharacter::FindTargetedBonnet() const
 	}
 	const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
 	const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 300.0f;
-	return Vehicle->IsBonnetInSight(Start, End, this) ? Vehicle : nullptr;
+	OutType = Vehicle->FindTargetedPanel(Start, End, this);
+	return OutType != ERoadsideVehicleMountType::None ? Vehicle : nullptr;
 }
 
 void ARoadsideCharacter::UpdateVehiclePrompt()
 {
 	if (VehiclePrompt)
 	{
-		if (ARoadsideHatchback* Vehicle = FindTargetedBonnet())
+		ERoadsideVehicleMountType PanelType;
+		if (ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PanelType))
 		{
-			VehiclePrompt->SetPrompt(Vehicle->CanReattachBonnet()
-				? NSLOCTEXT("RoadsideVehicle", "ReattachBonnet", "[E] Reattach bonnet")
-				: NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
+			if (PanelType == ERoadsideVehicleMountType::FrontLeftDoor)
+			{
+				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontLeftDoor()
+					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontLeftDoor", "[E] Reattach front left door")
+					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftDoor", "[E] Remove front left door"));
+			}
+			else
+			{
+				VehiclePrompt->SetPrompt(Vehicle->CanReattachBonnet()
+					? NSLOCTEXT("RoadsideVehicle", "ReattachBonnet", "[E] Reattach bonnet")
+					: NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
+			}
 		}
 		else
 		{

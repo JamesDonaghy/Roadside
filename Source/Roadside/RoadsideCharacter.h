@@ -17,6 +17,7 @@ class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class URoadsideVehiclePrompt;
 class ARoadsideHatchback;
+enum class ERoadsideVehicleMountType : uint8;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -98,7 +99,7 @@ protected:
 private:
 	void InteractWithVehicle();
 	ARoadsideHatchback* FindNearbyVehicle() const;
-	ARoadsideHatchback* FindTargetedBonnet() const;
+	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const;
 	void UpdateVehiclePrompt();
 	void ClearVehiclePrompt();
 	void RemoveVehicleInteractionMapping();
