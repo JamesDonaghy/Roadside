@@ -90,8 +90,18 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The rear right door now removes with E on a parked, unoccupied hatchback using shared panel physics and convex collision. The editor build and saved collision settings passed. The user confirmed removal works.
 
-- The rear right door now reattaches with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. It uses the shared panel snapping code. The editor build passed. Play in Editor testing remains pending.
+- The rear right door now reattaches with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. It uses the shared panel snapping code. The editor build passed. The user confirmed rear right door reattachment works.
+
+- The rear hatch is now a separate visual mesh on `RearHatchMount`, including its glass. The chassis retains all four doors. The editor build and saved Blueprint checks passed. The user confirmed visual alignment works.
+
+- The rear hatch now removes with E on a parked, unoccupied hatchback. It uses shared panel physics and convex collision. The editor build and saved collision settings passed. The user confirmed removal works.
+
+- The rear hatch now reattaches with E when targeted within 300 cm of its original mount on a parked, unoccupied vehicle. It uses the shared panel snapping code. The editor build passed. Play in Editor testing remains pending.
+
+- The user reported the detached rear hatch falling through the world. Detached panels now explicitly restore physics collision and blocking responses before simulation. The editor build passed. Ground contact in Play in Editor remains unverified.
+
+- The user confirmed the hatch still fell through after restoring blocking responses. The test map ground blocks physics bodies. The hatch now uses an analytic box collision shape and detached panels enable continuous collision detection. The build and saved asset checks passed. Ground contact remains unverified in Play in Editor.
 
 ## Next step
 
-Test rear right door reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, separate the rear hatch mesh.
+Retest rear hatch ground contact and reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`.

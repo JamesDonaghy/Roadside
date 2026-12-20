@@ -98,6 +98,9 @@ ARoadsideHatchback::ARoadsideHatchback()
 	RearRightDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightDoorPanel"));
 	RearRightDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearRightDoor));
 	SetPanelInstalledCollision(RearRightDoorPanel);
+	RearHatchPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearHatchPanel"));
+	RearHatchPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearHatch));
+	SetPanelInstalledCollision(RearHatchPanel);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -164,6 +167,11 @@ bool ARoadsideHatchback::CanReattachRearRightDoor() const
 	return CanReattachPanel(RearRightDoorPanel, ERoadsideVehicleMountType::RearRightDoor);
 }
 
+bool ARoadsideHatchback::CanReattachRearHatch() const
+{
+	return CanReattachPanel(RearHatchPanel, ERoadsideVehicleMountType::RearHatch);
+}
+
 bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
 {
 	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
@@ -198,6 +206,13 @@ bool ARoadsideHatchback::CanRemoveRearRightDoor() const
 {
 	return IsAvailableForEntry() && RearRightDoorPanel && RearRightDoorPanel->GetStaticMesh()
 		&& RearRightDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearRightDoor)
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+}
+
+bool ARoadsideHatchback::CanRemoveRearHatch() const
+{
+	return IsAvailableForEntry() && RearHatchPanel && RearHatchPanel->GetStaticMesh()
+		&& RearHatchPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearHatch)
 		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
@@ -241,6 +256,10 @@ ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& S
 	{
 		return ERoadsideVehicleMountType::RearRightDoor;
 	}
+	if ((CanRemoveRearHatch() || CanReattachRearHatch()) && IsPanelInSight(RearHatchPanel, Start, End, Observer))
+	{
+		return ERoadsideVehicleMountType::RearHatch;
+	}
 	return ERoadsideVehicleMountType::None;
 }
 
@@ -249,9 +268,17 @@ void ARoadsideHatchback::DetachPanel(UStaticMeshComponent* Panel, float MassKg)
 	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
 	Panel->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	Panel->SetCollisionProfileName(TEXT("PhysicsActor"));
+	// Installed panels ignore most channels. Restore blocking explicitly before
+	// enabling simulation so detached panels can contact the ground.
+	Panel->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Panel->SetCollisionObjectType(ECC_PhysicsBody);
+	Panel->SetCollisionResponseToAllChannels(ECR_Block);
 	// Avoid overlapping the chassis as the panel starts falling.
 	Panel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+	// Prevent thin panels from tunnelling through the road as they fall.
+	Panel->SetUseCCD(true);
 	Panel->SetSimulatePhysics(true);
+	Panel->WakeAllRigidBodies();
 	Panel->SetMassOverrideInKg(NAME_None, MassKg, true);
 	Panel->SetPhysicsLinearVelocity(Velocity);
 }
@@ -306,6 +333,16 @@ bool ARoadsideHatchback::RemoveRearRightDoor()
 	return true;
 }
 
+bool ARoadsideHatchback::RemoveRearHatch()
+{
+	if (!HasAuthority() || !CanRemoveRearHatch())
+	{
+		return false;
+	}
+	DetachPanel(RearHatchPanel, 40.0f);
+	return true;
+}
+
 void ARoadsideHatchback::SetPanelInstalledCollision(UStaticMeshComponent* Panel)
 {
 	// Query only while installed so the chassis keeps its existing physics.
@@ -337,6 +374,11 @@ bool ARoadsideHatchback::ReattachRearLeftDoor()
 bool ARoadsideHatchback::ReattachRearRightDoor()
 {
 	return HasAuthority() && CanReattachRearRightDoor() && ReattachPanel(RearRightDoorPanel, ERoadsideVehicleMountType::RearRightDoor);
+}
+
+bool ARoadsideHatchback::ReattachRearHatch()
+{
+	return HasAuthority() && CanReattachRearHatch() && ReattachPanel(RearHatchPanel, ERoadsideVehicleMountType::RearHatch);
 }
 
 bool ARoadsideHatchback::ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type)
