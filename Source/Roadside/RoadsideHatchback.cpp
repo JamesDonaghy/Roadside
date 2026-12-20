@@ -42,13 +42,13 @@ ARoadsideHatchback::ARoadsideHatchback()
 	TorqueCurve->AddKey(4000.0f, 1.0f);
 	TorqueCurve->AddKey(5500.0f, 0.72f);
 
-	// Chaos evaluates this curve in MPH. Keep parking responsive and reduce
-	// steering authority as speed rises for more forgiving road driving.
+	// Chaos evaluates this curve in MPH. Soften low-speed steering and retain
+	// more steering authority at road speeds.
 	FRichCurve* SteeringCurve = Movement->SteeringSetup.SteeringCurve.GetRichCurve();
 	SteeringCurve->Reset();
 	const FVector2D SteeringKeys[] = {
-		FVector2D(0.0f, 1.0f), FVector2D(20.0f, 0.9f), FVector2D(40.0f, 0.65f),
-		FVector2D(65.0f, 0.4f), FVector2D(100.0f, 0.25f)
+		FVector2D(0.0f, 0.85f), FVector2D(20.0f, 0.85f), FVector2D(40.0f, 0.8f),
+		FVector2D(65.0f, 0.6f), FVector2D(100.0f, 0.4f)
 	};
 	for (const FVector2D& Key : SteeringKeys)
 	{

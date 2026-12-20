@@ -2,7 +2,7 @@
 import unreal
 
 root = '/Game/Vehicle/Prototype'
-expected = [(0, 1), (20, 0.9), (40, 0.65), (65, 0.4), (100, 0.25)]
+expected = [(0, 0.85), (20, 0.85), (40, 0.8), (65, 0.6), (100, 0.4)]
 for name in ['BP_RoadsideHatchback', 'BP_RoadsideHatchbackDriving']:
     cls = unreal.EditorAssetLibrary.load_blueprint_class(root + '/' + name)
     movement = unreal.get_default_object(cls).get_components_by_class(unreal.ChaosWheeledVehicleMovementComponent)[0]

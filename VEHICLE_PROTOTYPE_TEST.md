@@ -14,7 +14,7 @@
 4. Drive along the road with **W**. At a higher speed, use short **A/D** inputs to change lanes. Check that the car responds smoothly and remains controllable. Avoid holding full steering at speed during this check.
 5. Brake with **S**, stop, and exit with **E**. Press **Esc** to stop. Note any twitchiness, sluggishness or excessive sliding and the approximate speed where it happens.
 
-The steering curve uses MPH and is defined in `RoadsideHatchback.cpp`. The initial values allow full steering at low speed and reduce it progressively at higher speeds. Suspension and drivetrain tuning remain unchanged.
+The steering curve uses MPH and is defined in `RoadsideHatchback.cpp`. The revised curve limits steering to 85% at low speed and retains more authority at higher speeds than the first test curve. Suspension and drivetrain tuning remain unchanged.
 
 ## Check windshield visibility
 

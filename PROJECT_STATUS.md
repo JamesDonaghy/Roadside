@@ -58,8 +58,8 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - A cabin mesh adds a translucent, two-sided windshield and removes the opaque inner face. Both hatchback Blueprints use the new mesh with the existing aligned skeleton and physics asset. A fresh Unreal commandlet verified the saved settings. The user confirmed forward visibility works. The interior and seated free look remain unfinished.
 
-- The hatchback now uses an explicit speed-sensitive steering curve. Full steering is available at low speed and authority decreases with speed. The `RoadsideEditor` build passed and an Unreal commandlet verified both Blueprint defaults. Driving feel still requires a playtest.
+- The hatchback now uses an explicit speed-sensitive steering curve. The first playtest reported twitchy low-speed steering and sluggish faster steering. The curve now limits low-speed authority to 85% and retains more authority at higher speeds. An isolated `RoadsideEditor` module build passed and an Unreal commandlet verified both Blueprint defaults. The revised feel needs a playtest.
 
 ## Next step
 
-Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` to evaluate low-speed turns and faster lane changes. Adjust handling based on playtest feedback before advancing beyond Stage 1.
+Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` to retest low-speed turns and faster lane changes with the revised curve. Confirm handling is comfortable before advancing beyond Stage 1.
