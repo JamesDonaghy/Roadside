@@ -6,6 +6,17 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Check windshield visibility
+
+1. Close the editor and build `RoadsideEditor` with **Development Editor / Win64**. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Walk beside the hatchback and press **E**. Look straight ahead from the driver seat. The road and scenery should be visible through the windshield.
+4. Drive with **W/A/D**, brake with **S**, and check that the view remains clear. Stop and press **E** to exit. Press **Esc** to stop the session.
+
+The windshield is a lightly tinted translucent material. The seat camera remains fixed and the prototype has no detailed cabin or seated free look yet.
+
+To reproduce the cabin assets in a clean project, run `prepare_hatchback_windshield.py` with Blender Python, then run `import_hatchback_cabin.py`, `configure_cabin_material.py` and `inspect_hatchback_cabin.py` in the Unreal Python commandlet. Close the editor first. The import refuses to replace existing cabin assets.
+
 ## Test on the dedicated road
 
 1. Build `RoadsideEditor` with **Development Editor / Win64** while Unreal Editor is closed, then reopen the project.
@@ -58,7 +69,7 @@ The native hatchback now defines an engine torque curve. Chaos requires a nonemp
 
 After rebuilding and reopening the editor, use the same driving GameMode. Place the Player Start over flat, unobstructed ground and press **Play**. Leave the controls released for several seconds. The car should settle upright. Then test **W**, **A/D**, and **S** as above. Use `showdebug vehicle` to inspect wheel contact and input. Press **Esc** to stop. If the car still flips, note whether it happens before any input and whether all four wheels report contact.
 
-Both hatchback Blueprints now reference `SK_RoadsideHatchbackAligned` and `PA_RoadsideHatchbackAligned`. The aligned rig corrects the original chassis bone orientation. To reproduce the aligned assets, export with `Tools/Vehicle/export_aligned_hatchback.py` using Blender Python, then run `Tools/Vehicle/import_aligned_hatchback.py` in the Unreal Python commandlet after building. The import refuses to replace an existing aligned mesh unless `ROADSIDE_REIMPORT_ALIGNED=1` is set. Back up edited assets before reimporting. `inspect_aligned_hatchback.py` checks the saved setup.
+Both hatchback Blueprints now reference `SK_RoadsideHatchbackCabin` and `PA_RoadsideHatchbackAligned`. The aligned rig corrects the original chassis bone orientation. To reproduce the aligned assets, export with `Tools/Vehicle/export_aligned_hatchback.py` using Blender Python, then run `Tools/Vehicle/import_aligned_hatchback.py` in the Unreal Python commandlet after building. The import refuses to replace an existing aligned mesh unless `ROADSIDE_REIMPORT_ALIGNED=1` is set. Back up edited assets before reimporting. `inspect_aligned_hatchback.py` checks the saved setup.
 
 ## Inspect the hatchback
 
