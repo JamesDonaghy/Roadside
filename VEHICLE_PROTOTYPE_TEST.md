@@ -1,25 +1,25 @@
-# Hatchback base — build and test
+# Hatchback prototype — run and test
 
-## Build and open
+## Open the game
 
-1. Close Unreal Editor if it is open.
-2. Open `Roadside.sln` in Visual Studio 2022. Select **Development Editor** and **Win64** in the toolbar.
-3. In Solution Explorer, right-click the `Roadside` project and choose **Build**. If the solution lacks the new files, right-click `Roadside.uproject` in Explorer and select **Generate Visual Studio project files**, then reopen the solution.
-4. Once the build succeeds, double-click `Roadside.uproject` and open it with UE 5.9. If prompted to rebuild modules, allow the rebuild.
+1. Close Unreal Editor if it is open. In Visual Studio 2022, open `Roadside.sln`, select **Development Editor** and **Win64**, then right-click the `Roadside` project and choose **Build**.
+2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
+3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
-## Inspect the new defaults
+## Inspect the hatchback
 
-1. In the Content Browser, open a folder such as `Content/Vehicle/Prototype`.
-2. Right-click empty space, select **Blueprint Class**, expand **All Classes**, and search for `RoadsideHatchback`.
-3. Select it and name the Blueprint `BP_HatchbackTest`. Open it.
-4. Select the vehicle movement component in the Components panel. In Details, search for `Differential Setup` and verify **Front Wheel Drive**.
-5. Search for `Wheel Setups`. Expand the four entries. They should use `RoadsideFrontWheel` for `wheel_fl` and `wheel_fr`, and `RoadsideRearWheel` for `wheel_rl` and `wheel_rr`.
-6. Inspect the wheel classes in the Content Browser with **Show C++ Classes** enabled if you want to check the front steering and rear non-steering defaults.
+1. Open the Content Browser with **Ctrl+Space** and navigate to `Content/Vehicle/Prototype`.
+2. Double-click `BP_RoadsideHatchback`. Its vehicle mesh should display the teal, low-poly hatchback.
+3. Open `SK_RoadsideHatchback` and inspect the skeleton tree. Look for `chassis`, `wheel_fl`, `wheel_fr`, `wheel_rl` and `wheel_rr`.
+4. Open `PA_RoadsideHatchback`. Show collision shapes and check that the single chassis box covers the body.
+5. Drag `BP_RoadsideHatchback` into the first-person level viewport onto a flat area. Press **End** to snap it to the floor if needed. Click **Play**, walk around it and inspect its size and appearance. Use **Esc** to stop. The level can remain unsaved for this test.
 
-This increment supplies class defaults only. There is no vehicle mesh, driving input or vehicle possession setup yet. Pressing Play in the existing map will still run the walking character. A placed hatchback without a mesh and physics asset cannot drive.
+Driving and possession are still pending. The player continues to walk during this test. The mesh and collision were validated through the editor commandlet. Visual appearance and live physics still need an interactive check.
 
-## Asset requirements for simulation
+## Source and regeneration
 
-The Blueprint needs a fictional, forward-facing (+X) hatchback skeletal mesh with a chassis and four wheel bones named as above. Assign its skeletal mesh and a compatible physics asset to the inherited vehicle mesh component. The physics asset needs a simulated chassis body with suitable collision. Align wheel bones with the wheel centres and check the wheel radius against the model. Avoid adding independent simulated wheel bodies unless the chosen rig requires them.
+The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
 
-Once those assets and driving input are available, a driving test can verify acceleration, steering and braking. The current test checks the class configuration only.
+To regenerate from the procedural source, use Python 3.13 with `bpy==5.2.6` available. Run `python Tools/Vehicle/generate_hatchback.py` from the project root. It refuses to replace existing output unless you pass `--overwrite`. That option replaces the `.blend` file and the intermediate FBX, so preserve manual Blender edits first.
+
+With UE 5.9's Python Editor Script Plugin enabled for the commandlet, run `UnrealEditor-Cmd.exe Roadside.uproject -run=pythonscript -script=Tools/Vehicle/import_hatchback.py -EnablePlugins=PythonScriptPlugin -unattended -nop4 -nullrhi`. Run `configure_hatchback.py` the same way afterward. Existing mesh imports require `ROADSIDE_REIMPORT=1` in the process environment. Back up edited assets before reimporting. `inspect_hatchback.py` writes a report under `Saved/Logs`.

@@ -30,14 +30,16 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 ## Roadmap progress
 
-The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` now provides a Chaos wheeled pawn base with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. A suitable skeletal mesh and physics asset, driving inputs, entry/exit, driving camera, prompts and a dedicated test environment remain to be created. Stages 1–6 remain incomplete.
+The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn base with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`. Driving inputs, entry/exit, driving camera, prompts and a dedicated test environment remain to be created. Stages 1–6 remain incomplete.
 
 ## Implementation decisions
 
 - The installed UE 5.9 Chaos Vehicles plugin descriptor marks it experimental. `Roadside` now depends on `ChaosVehicles` for the hatchback class.
 - The `RoadsideEditor` Development target built successfully with a separate generated module suffix. The user confirmed the earlier plugin test passed. The new hatchback has not been tested in the editor.
 - The initial wheel bone names are `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`. The pawn requires a matching skeletal mesh with a physics asset before it can simulate. Initial mass and wheel dimensions are provisional.
+- The fictional prototype was generated in Blender and imported into UE 5.9. Its editable source is in `ArtSource/Vehicle`, with generation and import scripts in `Tools/Vehicle`. It has a single chassis collision box and six basic materials. Cosmetic wear and detailed art remain future work.
+- A fresh Unreal editor commandlet verified the five bone positions, chassis collision, material assignments and Blueprint mesh. Interactive appearance and physics testing remain pending.
 
 ## Next step
 
-Follow `VEHICLE_PROTOTYPE_TEST.md` to inspect the new class defaults. Next, supply a fictional hatchback skeletal mesh and physics asset, then add driving inputs in a separate increment. Keep entry/exit, prompts and further tuning as separate tasks.
+Follow `VEHICLE_PROTOTYPE_TEST.md` to inspect and place the hatchback. Next, add acceleration, braking, steering and reversing inputs for a simple driving test. Keep entry/exit, prompts and further tuning as separate tasks.
