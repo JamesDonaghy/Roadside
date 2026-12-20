@@ -85,10 +85,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
 	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
 	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
-	// Query only while installed so the chassis keeps its existing physics.
-	BonnetPanel->SetCollisionResponseToAllChannels(ECR_Ignore);
-	BonnetPanel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	SetBonnetInstalledCollision();
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -130,9 +127,18 @@ bool ARoadsideHatchback::CanRemoveBonnet() const
 		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
+bool ARoadsideHatchback::CanReattachBonnet() const
+{
+	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(ERoadsideVehicleMountType::Bonnet);
+	return IsAvailableForEntry() && Mount && BonnetPanel && BonnetPanel->GetStaticMesh()
+		&& !BonnetPanel->GetAttachParent() && BonnetPanel->IsSimulatingPhysics()
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
+		&& FVector::DistSquared(BonnetPanel->GetComponentLocation(), Mount->GetComponentLocation()) <= FMath::Square(300.0f);
+}
+
 bool ARoadsideHatchback::IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const
 {
-	if (!CanRemoveBonnet())
+	if (!CanRemoveBonnet() && !CanReattachBonnet())
 	{
 		return false;
 	}
@@ -162,6 +168,35 @@ bool ARoadsideHatchback::RemoveBonnet()
 	BonnetPanel->SetSimulatePhysics(true);
 	BonnetPanel->SetMassOverrideInKg(NAME_None, 18.0f, true);
 	BonnetPanel->SetPhysicsLinearVelocity(Velocity);
+	return true;
+}
+
+void ARoadsideHatchback::SetBonnetInstalledCollision()
+{
+	// Query only while installed so the chassis keeps its existing physics.
+	BonnetPanel->SetCollisionResponseToAllChannels(ECR_Ignore);
+	BonnetPanel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+}
+
+bool ARoadsideHatchback::ReattachBonnet()
+{
+	if (!HasAuthority() || !CanReattachBonnet())
+	{
+		return false;
+	}
+	URoadsideVehicleMountComponent* Mount = FindVehicleMount(ERoadsideVehicleMountType::Bonnet);
+	BonnetPanel->SetSimulatePhysics(false);
+	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (!BonnetPanel->AttachToComponent(Mount, FAttachmentTransformRules::SnapToTargetNotIncludingScale))
+	{
+		BonnetPanel->SetCollisionProfileName(TEXT("PhysicsActor"));
+		BonnetPanel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+		BonnetPanel->SetSimulatePhysics(true);
+		return false;
+	}
+	BonnetPanel->SetRelativeTransform(FTransform::Identity);
+	SetBonnetInstalledCollision();
 	return true;
 }
 

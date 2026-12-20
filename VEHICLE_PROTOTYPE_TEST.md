@@ -6,6 +6,16 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Reattach the bonnet
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Walk to the front of the car, aim down at the bonnet and press **E** when **[E] Remove bonnet** appears.
+4. Aim at the loose bonnet. When **[E] Reattach bonnet** appears, press **E**. It should snap back into position.
+5. Repeat removal and reattachment. Enter the car with **E** while aiming away from the bonnet, drive with **W/A/D**, brake with **S**, and exit with **E**.
+
+If the loose bonnet is underneath the car, drive forward about two metres, stop, exit and aim at the bonnet on the ground. Keep the car within three metres of the bonnet mount. Reattachment requires a parked, unoccupied car. The bonnet remains owned by its original vehicle.
+
 ## Remove the bonnet
 
 1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
@@ -14,7 +24,7 @@
 4. Press **E**. The bonnet should detach and fall. Walk around the car to inspect the opening.
 5. Aim away from the bonnet and press **E** beside the car to enter. Drive with **W/A/D**, brake with **S**, then exit with **E**. Press **Esc** to stop.
 
-The panel can be removed once per vehicle. It has simple collision and remains owned by the vehicle. Reinstallation is a later step. If the removal prompt does not appear, move closer and aim at the middle of the bonnet.
+The panel has simple collision and remains owned by the vehicle. It can be reattached when nearby. If the removal prompt does not appear, move closer and aim at the middle of the bonnet.
 
 For a clean asset import, run `configure_bonnet_collision.py` after `import_hatchback_bonnet.py` and `configure_hatchback_bonnet.py`. The collision script adds a convex shape if one is absent.
 

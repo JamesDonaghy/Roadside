@@ -105,7 +105,14 @@ void ARoadsideCharacter::InteractWithVehicle()
 
 	if (ARoadsideHatchback* Vehicle = FindTargetedBonnet())
 	{
-		Vehicle->RemoveBonnet();
+		if (Vehicle->CanReattachBonnet())
+		{
+			Vehicle->ReattachBonnet();
+		}
+		else
+		{
+			Vehicle->RemoveBonnet();
+		}
 		return;
 	}
 	if (ARoadsideHatchback* Vehicle = FindNearbyVehicle())
@@ -158,9 +165,11 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 {
 	if (VehiclePrompt)
 	{
-		if (FindTargetedBonnet())
+		if (ARoadsideHatchback* Vehicle = FindTargetedBonnet())
 		{
-			VehiclePrompt->SetPrompt(NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
+			VehiclePrompt->SetPrompt(Vehicle->CanReattachBonnet()
+				? NSLOCTEXT("RoadsideVehicle", "ReattachBonnet", "[E] Reattach bonnet")
+				: NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
 		}
 		else
 		{

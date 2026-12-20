@@ -29,11 +29,16 @@ public:
 
 	/** Whether the parked vehicle has a bonnet that can be removed. */
 	bool CanRemoveBonnet() const;
+	bool CanReattachBonnet() const;
 	bool IsBonnetInSight(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
 	/** Detaches the bonnet in world space and enables its physics. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
 	bool RemoveBonnet();
+
+	/** Snaps a nearby loose bonnet back onto its original mount. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
+	bool ReattachBonnet();
 
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
@@ -86,6 +91,7 @@ protected:
 	TObjectPtr<UInputMappingContext> VehicleInteractContext;
 
 private:
+	void SetBonnetInstalledCollision();
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
 	void SteeringInput(const FInputActionValue& Value);
