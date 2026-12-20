@@ -11,6 +11,7 @@
 #include "InputMappingContext.h"
 #include "RoadsideCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 #include "RoadsideVehiclePrompt.h"
@@ -67,8 +68,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 		Movement->WheelSetups[Index].BoneName = WheelBones[Index];
 	}
 
-	// Panel mounts share the mesh's chassis coordinate space. The panels remain
-	// part of the prototype mesh until they are separated in a later step.
+	// Panel mounts share the mesh's chassis coordinate space.
 	auto AddPanelMount = [this](FName Name, ERoadsideVehicleMountType Type, const FVector& Location)
 	{
 		URoadsideVehicleMountComponent* Mount = CreateDefaultSubobject<URoadsideVehicleMountComponent>(Name);
@@ -83,6 +83,9 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearRightDoorMount"), ERoadsideVehicleMountType::RearRightDoor, FVector(-90, 75, 110));
 	AddPanelMount(TEXT("BonnetMount"), ERoadsideVehicleMountType::Bonnet, FVector(145, 0, 101));
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
+	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
+	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
+	BonnetPanel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());

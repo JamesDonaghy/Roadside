@@ -12,6 +12,7 @@ class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class USpringArmComponent;
+class UStaticMeshComponent;
 class URoadsideVehiclePrompt;
 struct FInputActionValue;
 
@@ -39,6 +40,10 @@ protected:
 	/** Panel attachment transforms in chassis space. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mounts")
 	TArray<TObjectPtr<URoadsideVehicleMountComponent>> BodyPanelMounts;
+
+	/** Separate visual bonnet attached to BonnetMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
+	TObjectPtr<UStaticMeshComponent> BonnetPanel;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

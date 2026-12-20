@@ -6,6 +6,15 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Inspect the separate bonnet
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving`. Select `BonnetPanel` in **Components**. It should be attached below `BonnetMount` and show the painted bonnet in the viewport.
+3. In **Details**, temporarily turn off **Visible** for `BonnetPanel`. Check that the bonnet surface disappears while the rest of the car remains. Restore visibility and discard any test changes when closing the Blueprint.
+4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`, press **Play**, enter with **E**, and drive with **W/A/D**. Brake with **S** and exit with **E**. Check the bonnet stays aligned and the car drives normally. Press **Esc** to stop.
+
+The bonnet has no separate collision or removal interaction yet. Its source is `ArtSource/Vehicle/RoadsideHatchbackBonnet.blend`. To reproduce the assets in a clean project, run `prepare_hatchback_bonnet.py` with Blender Python, then `import_hatchback_bonnet.py`, `configure_hatchback_bonnet.py` and `inspect_hatchback_bonnet.py` in the Unreal Python commandlet with the editor closed.
+
 ## Inspect Stage 2 body panel mounts
 
 1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.

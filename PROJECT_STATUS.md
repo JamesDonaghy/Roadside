@@ -60,8 +60,10 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The hatchback now uses an explicit speed-sensitive steering curve. The first playtest reported twitchy low-speed steering and sluggish faster steering. The curve now limits low-speed authority to 85% and retains more authority at higher speeds. An isolated `RoadsideEditor` module build passed and an Unreal commandlet verified both Blueprint defaults. The user confirmed the revised feel works.
 
-- Stage 2 begins with typed scene components for the four doors, bonnet and rear hatch. The hatchback exposes `FindVehicleMount` for looking up their chassis-relative transforms. These mounts are verified in an Unreal commandlet. Panels and wheels are still part of the original mesh and cannot be detached.
+- Stage 2 begins with typed scene components for the four doors, bonnet and rear hatch. The hatchback exposes `FindVehicleMount` for looking up their chassis-relative transforms. These mounts are verified in an Unreal commandlet. The user confirmed the mounts work.
+
+- The bonnet is now a separate static mesh component attached to `BonnetMount`. The matching chassis mesh omits its top surface and retains the existing skeleton and physics asset. The bonnet is visual only and cannot be detached during play yet. The editor build and saved asset checks passed. Visual testing remains pending.
 
 ## Next step
 
-Inspect the body panel mounts on both hatchback Blueprints and confirm driving still works in `Lvl_VehicleTest`. Next, separate one body panel from the prototype mesh.
+Inspect the bonnet in `BP_RoadsideHatchbackDriving` and test driving in `Lvl_VehicleTest`. After visual confirmation, implement removal of the bonnet as a focused next step.
