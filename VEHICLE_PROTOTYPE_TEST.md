@@ -6,6 +6,26 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Verify front left wheel motion
+
+1. Close Unreal Editor, build `RoadsideEditor` using **Development Editor / Win64**, and reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Stand beside the front left wheel and note the small light valve marker on the outer tyre. Walk into the car slowly and watch the marker move around the hub.
+4. Enter with **E** and drive slowly using **W**. Steer with **A/D**, brake with **S**, then exit with **E**. Check the wheel turns with steering and the marker changes position as the car rolls.
+5. If the marker stays fixed, record whether the car was driven or pushed and whether steering changed the wheel angle.
+
+The visual uses the Chaos wheel state. The other three wheels remain part of the skeletal chassis for now.
+
+## Inspect the separate front left wheel
+
+1. Close Unreal Editor and build `RoadsideEditor` using **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving`. Select `FrontLeftWheelVisual` in **Components**. It should attach to the skeletal mesh at `wheel_fl`.
+3. Temporarily disable **Visible**. Only the front left wheel should disappear. Restore visibility and discard the temporary change.
+4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Check the wheel aligns with the other wheels.
+5. Enter with **E**, drive with **W**, steer with **A/D** and brake with **S**. Check the front left wheel turns and rolls with the vehicle. Exit with **E**.
+
+The wheel is visual only for this step. Chaos still handles suspension and driving. To reproduce the assets in a clean project, run `prepare_hatchback_front_left_wheel.py` with Blender Python, then `import_hatchback_front_left_wheel.py`, `configure_hatchback_front_left_wheel.py` and `inspect_hatchback_front_left_wheel.py` in the Unreal Python commandlet with the editor closed.
+
 ## Verify rear hatch ground contact
 
 The hatch now uses box collision. Its physical resting position may sit slightly above the visible surface.

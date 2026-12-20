@@ -24,6 +24,7 @@ class ROADSIDE_API ARoadsideHatchback : public AWheeledVehiclePawn
 
 public:
 	ARoadsideHatchback();
+	virtual void Tick(float DeltaSeconds) override;
 	void EnterVehicle(ARoadsideCharacter* Character);
 	bool IsAvailableForEntry() const { return !GetController() && !Driver.IsValid(); }
 
@@ -127,6 +128,10 @@ protected:
 	/** Separate hatch attached to RearHatchMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
 	TObjectPtr<UStaticMeshComponent> RearHatchPanel;
+
+	/** Visual wheel follows the Chaos-driven front left wheel bone. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
+	TObjectPtr<UStaticMeshComponent> FrontLeftWheelVisual;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

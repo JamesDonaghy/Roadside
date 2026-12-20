@@ -1,5 +1,6 @@
 #include "RoadsideHatchback.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
+#include "ChaosVehicleWheel.h"
 #include "RoadsideVehicleWheels.h"
 #include "Camera/CameraComponent.h"
 #include "EnhancedInputComponent.h"
@@ -19,6 +20,7 @@
 
 ARoadsideHatchback::ARoadsideHatchback()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	// Placed vehicles must remain available for the player to possess.
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
@@ -101,6 +103,10 @@ ARoadsideHatchback::ARoadsideHatchback()
 	RearHatchPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearHatchPanel"));
 	RearHatchPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearHatch));
 	SetPanelInstalledCollision(RearHatchPanel);
+	FrontLeftWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftWheelVisual"));
+	FrontLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fl"));
+	// Chaos suspension and wheel traces remain responsible for driving physics.
+	FrontLeftWheelVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -117,6 +123,28 @@ ARoadsideHatchback::ARoadsideHatchback()
 	DriverCamera->SetupAttachment(GetMesh());
 	DriverCamera->SetRelativeLocation(FVector(-5.0f, -35.0f, 140.0f));
 	DriverCamera->SetRelativeRotation(FRotator(-2.0f, 0.0f, 0.0f));
+}
+
+void ARoadsideHatchback::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
+	// to the separate visual until a wheel animation graph drives the bone.
+	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	if (!FrontLeftWheelVisual || !Movement || GetMesh()->GetAnimInstance())
+	{
+		return;
+	}
+	if (!Movement->PhysicsVehicleOutput() || !Movement->PhysicsVehicleOutput()->Wheels.IsValidIndex(0)
+		|| !Movement->Wheels.IsValidIndex(0) || !Movement->Wheels[0])
+	{
+		return;
+	}
+	const UChaosVehicleWheel* Wheel = Movement->Wheels[0];
+	const FVector SuspensionOffset = -Wheel->GetSuspensionAxis() * Wheel->GetSuspensionOffset();
+	FrontLeftWheelVisual->SetRelativeLocationAndRotation(SuspensionOffset,
+		FRotator(Wheel->GetRotationAngle(), Wheel->GetSteerAngle(), 0.0f));
 }
 
 URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVehicleMountType MountType) const

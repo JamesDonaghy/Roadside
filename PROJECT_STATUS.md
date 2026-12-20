@@ -100,8 +100,12 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The user reported the detached rear hatch falling through the world. Detached panels now explicitly restore physics collision and blocking responses before simulation. The editor build passed. Ground contact in Play in Editor remains unverified.
 
-- The user confirmed the hatch still fell through after restoring blocking responses. The test map ground blocks physics bodies. The hatch now uses an analytic box collision shape and detached panels enable continuous collision detection. The build and saved asset checks passed. Ground contact remains unverified in Play in Editor.
+- The user confirmed the hatch still fell through after restoring blocking responses. The test map ground blocks physics bodies. The hatch now uses an analytic box collision shape and detached panels enable continuous collision detection. The build and saved asset checks passed. The user confirmed ground contact works.
+
+- The front left wheel is now a separate visual mesh attached to the `wheel_fl` bone. The chassis retains all four Chaos wheel bones and existing suspension settings. The editor build, import and saved Blueprint checks passed. Visual alignment and motion in Play in Editor remain unverified.
+
+- The user could not see front left wheel motion. Both vehicle Blueprints have no animation class, leaving the wheel bone in its reference pose. The separate visual now follows Chaos wheel rotation, steering and suspension values, and has a visible valve marker and lug details. The editor build and saved asset checks passed. Motion in Play in Editor remains unverified.
 
 ## Next step
 
-Retest rear hatch ground contact and reattachment in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`.
+Retest front left wheel motion in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, plan wheel removal while preserving Chaos suspension behavior.
