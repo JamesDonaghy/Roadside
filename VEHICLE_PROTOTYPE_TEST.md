@@ -6,6 +6,15 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Inspect Stage 2 body panel mounts
+
+1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving`. In the Blueprint **Components** panel, select each door mount, `BonnetMount` and `RearHatchMount`.
+3. In **Details**, check the **Vehicle Mount** type and relative location. The viewport transform gizmo should sit near the corresponding panel. The mounts are scene components with no visible geometry during play.
+4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`, press **Play**, enter with **E**, drive with **W/A/D**, brake with **S**, and exit with **E**. Press **Esc** to stop. Existing driving should remain unchanged.
+
+The mount locations are panel centers for now. Separate panel meshes and removal are future steps. `inspect_vehicle_mounts.py` checks the mount types and positions on both Blueprints in the Unreal Python commandlet.
+
 ## Evaluate speed-sensitive steering
 
 1. Close Unreal Editor and build `RoadsideEditor` with **Development Editor / Win64** in Visual Studio. Reopen `Roadside.uproject` in UE 5.9.

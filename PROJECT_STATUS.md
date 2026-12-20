@@ -32,7 +32,7 @@ Roadside is an Unreal Engine C++ project associated with **UE 5.9** in `Roadside
 
 The existing code provides a first-person starting point. The built-in `ChaosVehiclesPlugin` is enabled in `Roadside.uproject`. `ARoadsideHatchback` provides a Chaos wheeled pawn with a front-wheel-drive differential, four wheel setups and an initial mass. `URoadsideFrontWheel` and `URoadsideRearWheel` define the axle behavior. An original low-poly hatchback mesh, skeleton, chassis collision asset, materials and `BP_RoadsideHatchback` are available under `/Game/Vehicle/Prototype`.
 
-`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. Handling evaluation and final tuning remain unfinished. Stages 1–6 remain incomplete.
+`BP_RoadsideHatchbackDriving` adds Enhanced Input defaults for acceleration, braking, reversing and steering. The C++ pawn clears inputs when released or unpossessed. `BP_HatchbackDriveTestGameMode` spawns the driving pawn for isolated testing. The default map and GameMode are unchanged. The user confirmed the revised handling works, completing Stage 1. Stage 2 has begun.
 
 The first-person character can enter a nearby hatchback by pressing the interaction key. The vehicle retains the character while driving and returns control on exit when the car is nearly stationary and a clear landing position exists. This is a local single-player prototype. A native UMG prompt shows the available enter or exit action on the local player's screen.
 
@@ -58,8 +58,10 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - A cabin mesh adds a translucent, two-sided windshield and removes the opaque inner face. Both hatchback Blueprints use the new mesh with the existing aligned skeleton and physics asset. A fresh Unreal commandlet verified the saved settings. The user confirmed forward visibility works. The interior and seated free look remain unfinished.
 
-- The hatchback now uses an explicit speed-sensitive steering curve. The first playtest reported twitchy low-speed steering and sluggish faster steering. The curve now limits low-speed authority to 85% and retains more authority at higher speeds. An isolated `RoadsideEditor` module build passed and an Unreal commandlet verified both Blueprint defaults. The revised feel needs a playtest.
+- The hatchback now uses an explicit speed-sensitive steering curve. The first playtest reported twitchy low-speed steering and sluggish faster steering. The curve now limits low-speed authority to 85% and retains more authority at higher speeds. An isolated `RoadsideEditor` module build passed and an Unreal commandlet verified both Blueprint defaults. The user confirmed the revised feel works.
+
+- Stage 2 begins with typed scene components for the four doors, bonnet and rear hatch. The hatchback exposes `FindVehicleMount` for looking up their chassis-relative transforms. These mounts are verified in an Unreal commandlet. Panels and wheels are still part of the original mesh and cannot be detached.
 
 ## Next step
 
-Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` to retest low-speed turns and faster lane changes with the revised curve. Confirm handling is comfortable before advancing beyond Stage 1.
+Inspect the body panel mounts on both hatchback Blueprints and confirm driving still works in `Lvl_VehicleTest`. Next, separate one body panel from the prototype mesh.

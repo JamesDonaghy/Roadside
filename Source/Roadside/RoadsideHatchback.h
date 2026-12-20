@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "WheeledVehiclePawn.h"
 #include "Engine/TimerHandle.h"
+#include "RoadsideVehicleMountComponent.h"
 #include "RoadsideHatchback.generated.h"
 
 class UCameraComponent;
@@ -25,11 +26,19 @@ public:
 	void EnterVehicle(ARoadsideCharacter* Character);
 	bool IsAvailableForEntry() const { return !GetController() && !Driver.IsValid(); }
 
+	/** Returns the first mount of this type, or null if none is configured. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
+	URoadsideVehicleMountComponent* FindVehicleMount(ERoadsideVehicleMountType MountType) const;
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void UnPossessed() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Panel attachment transforms in chassis space. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mounts")
+	TArray<TObjectPtr<URoadsideVehicleMountComponent>> BodyPanelMounts;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

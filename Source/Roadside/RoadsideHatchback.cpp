@@ -67,6 +67,23 @@ ARoadsideHatchback::ARoadsideHatchback()
 		Movement->WheelSetups[Index].BoneName = WheelBones[Index];
 	}
 
+	// Panel mounts share the mesh's chassis coordinate space. The panels remain
+	// part of the prototype mesh until they are separated in a later step.
+	auto AddPanelMount = [this](FName Name, ERoadsideVehicleMountType Type, const FVector& Location)
+	{
+		URoadsideVehicleMountComponent* Mount = CreateDefaultSubobject<URoadsideVehicleMountComponent>(Name);
+		Mount->SetupAttachment(GetMesh());
+		Mount->SetRelativeLocation(Location);
+		Mount->SetMountType(Type);
+		BodyPanelMounts.Add(Mount);
+	};
+	AddPanelMount(TEXT("FrontLeftDoorMount"), ERoadsideVehicleMountType::FrontLeftDoor, FVector(23, -75, 110));
+	AddPanelMount(TEXT("FrontRightDoorMount"), ERoadsideVehicleMountType::FrontRightDoor, FVector(23, 75, 110));
+	AddPanelMount(TEXT("RearLeftDoorMount"), ERoadsideVehicleMountType::RearLeftDoor, FVector(-90, -75, 110));
+	AddPanelMount(TEXT("RearRightDoorMount"), ERoadsideVehicleMountType::RearRightDoor, FVector(-90, 75, 110));
+	AddPanelMount(TEXT("BonnetMount"), ERoadsideVehicleMountType::Bonnet, FVector(145, 0, 101));
+	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
+
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
 	CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
@@ -82,6 +99,22 @@ ARoadsideHatchback::ARoadsideHatchback()
 	DriverCamera->SetupAttachment(GetMesh());
 	DriverCamera->SetRelativeLocation(FVector(-5.0f, -35.0f, 140.0f));
 	DriverCamera->SetRelativeRotation(FRotator(-2.0f, 0.0f, 0.0f));
+}
+
+URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVehicleMountType MountType) const
+{
+	if (MountType == ERoadsideVehicleMountType::None)
+	{
+		return nullptr;
+	}
+	for (URoadsideVehicleMountComponent* Mount : BodyPanelMounts)
+	{
+		if (Mount && Mount->GetMountType() == MountType)
+		{
+			return Mount;
+		}
+	}
+	return nullptr;
 }
 
 void ARoadsideHatchback::PostInitializeComponents()
