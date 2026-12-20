@@ -12,6 +12,8 @@ class UInputComponent;
 class USkeletalMeshComponent;
 class UCameraComponent;
 class UInputAction;
+class UInputMappingContext;
+class UEnhancedInputLocalPlayerSubsystem;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -49,6 +51,12 @@ protected:
 	/** Mouse Look Input Action */
 	UPROPERTY(EditAnywhere, Category ="Input")
 	class UInputAction* MouseLookAction;
+
+	UPROPERTY(EditDefaultsOnly, Category="Input|Vehicle")
+	TObjectPtr<UInputAction> VehicleInteractAction;
+
+	UPROPERTY(EditDefaultsOnly, Category="Input|Vehicle")
+	TObjectPtr<UInputMappingContext> VehicleInteractContext;
 	
 public:
 	ARoadsideCharacter();
@@ -81,6 +89,13 @@ protected:
 
 	/** Set up input action bindings */
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
+	virtual void UnPossessed() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	void InteractWithVehicle();
+	void RemoveVehicleInteractionMapping();
+	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> VehicleInputSubsystem;
 	
 
 public:

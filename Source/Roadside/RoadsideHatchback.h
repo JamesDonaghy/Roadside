@@ -5,6 +5,7 @@
 #include "RoadsideHatchback.generated.h"
 
 class UCameraComponent;
+class ARoadsideCharacter;
 class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
@@ -19,6 +20,7 @@ class ROADSIDE_API ARoadsideHatchback : public AWheeledVehiclePawn
 
 public:
 	ARoadsideHatchback();
+	void EnterVehicle(ARoadsideCharacter* Character);
 
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -44,6 +46,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> SteeringAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input|Vehicle")
+	TObjectPtr<UInputAction> VehicleInteractAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input|Vehicle")
+	TObjectPtr<UInputMappingContext> VehicleInteractContext;
+
 private:
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
@@ -53,6 +61,8 @@ private:
 	void ResetSteering();
 	void ClearDrivingInput();
 	void RemoveVehicleMapping();
+	void ExitVehicle();
+	TWeakObjectPtr<ARoadsideCharacter> Driver;
 
 	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputSubsystem;
 };

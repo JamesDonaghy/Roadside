@@ -9,9 +9,14 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
+#include "RoadsideCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 ARoadsideHatchback::ARoadsideHatchback()
 {
+	// Placed vehicles must remain available for the player to possess.
+	AutoPossessAI = EAutoPossessAI::Disabled;
 	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
 	Movement->Mass = 1100.0f;
 	// Chassis-local coordinates in the aligned rig, in centimetres.
@@ -76,6 +81,13 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		return;
 	}
 	InputSubsystem->AddMappingContext(VehicleMappingContext, 1);
+	if (VehicleInteractContext && VehicleInteractAction)
+	{
+		FModifyContextOptions Options;
+		Options.bIgnoreAllPressedKeysUntilRelease = true;
+		InputSubsystem->AddMappingContext(VehicleInteractContext, 1, Options);
+		EnhancedInput->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideHatchback::ExitVehicle);
+	}
 
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetThrottle);
@@ -131,7 +143,73 @@ void ARoadsideHatchback::RemoveVehicleMapping()
 	{
 		InputSubsystem->RemoveMappingContext(VehicleMappingContext);
 	}
+	if (InputSubsystem.IsValid() && VehicleInteractContext)
+	{
+		InputSubsystem->RemoveMappingContext(VehicleInteractContext);
+	}
 	InputSubsystem.Reset();
+}
+
+void ARoadsideHatchback::EnterVehicle(ARoadsideCharacter* Character)
+{
+	if (!HasAuthority() || !IsValid(Character) || GetController() || Driver.IsValid())
+	{
+		return;
+	}
+	APlayerController* PlayerController = Cast<APlayerController>(Character->GetController());
+	if (!PlayerController)
+	{
+		return;
+	}
+	Driver = Character;
+	Character->GetCharacterMovement()->StopMovementImmediately();
+	Character->SetActorEnableCollision(false);
+	Character->SetActorHiddenInGame(true);
+	PlayerController->Possess(this);
+	if (PlayerController->GetPawn() != this)
+	{
+		Character->SetActorHiddenInGame(false);
+		Character->SetActorEnableCollision(true);
+		Driver.Reset();
+	}
+}
+
+void ARoadsideHatchback::ExitVehicle()
+{
+	ARoadsideCharacter* Character = Driver.Get();
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!HasAuthority() || !Character || !PlayerController || GetVelocity().Size() > 140.0f)
+	{
+		return;
+	}
+
+	UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(VehicleExit), false, Character);
+	for (const float Side : { 1.0f, -1.0f })
+	{
+		const FVector SidePosition = GetActorLocation() + GetActorRightVector() * Side * 190.0f;
+		FHitResult Ground;
+		FCollisionQueryParams GroundParams = Params;
+		GroundParams.AddIgnoredActor(this);
+		if (!GetWorld()->LineTraceSingleByChannel(Ground, SidePosition + FVector(0, 0, 120),
+			SidePosition - FVector(0, 0, 250), ECC_Visibility, GroundParams))
+		{
+			continue;
+		}
+		const FVector ExitPosition = Ground.ImpactPoint + FVector(0, 0, Capsule->GetScaledCapsuleHalfHeight() + 3.0f);
+		const FCollisionShape Shape = FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight());
+		if (GetWorld()->OverlapBlockingTestByProfile(ExitPosition, FQuat::Identity, Capsule->GetCollisionProfileName(), Shape, Params))
+		{
+			continue;
+		}
+		Character->SetActorLocationAndRotation(ExitPosition, FRotator(0, GetActorRotation().Yaw, 0));
+		Character->SetActorEnableCollision(true);
+		Character->SetActorHiddenInGame(false);
+		Character->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		Driver.Reset();
+		PlayerController->Possess(Character);
+		return;
+	}
 }
 
 void ARoadsideHatchback::UnPossessed()

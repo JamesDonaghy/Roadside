@@ -7,9 +7,16 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputMappingContext.h"
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Roadside.h"
+#include "RoadsideHatchback.h"
 
 ARoadsideCharacter::ARoadsideCharacter()
 {
@@ -60,11 +67,86 @@ void ARoadsideCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		// Looking/Aiming
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ARoadsideCharacter::LookInput);
 		EnhancedInputComponent->BindAction(MouseLookAction, ETriggerEvent::Triggered, this, &ARoadsideCharacter::LookInput);
+
+		APlayerController* PlayerController = Cast<APlayerController>(GetController());
+		if (VehicleInteractAction && VehicleInteractContext && PlayerController && PlayerController->GetLocalPlayer())
+		{
+			VehicleInputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer());
+			if (VehicleInputSubsystem.IsValid())
+			{
+				FModifyContextOptions Options;
+				Options.bIgnoreAllPressedKeysUntilRelease = true;
+				VehicleInputSubsystem->AddMappingContext(VehicleInteractContext, 1, Options);
+				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideCharacter::InteractWithVehicle);
+			}
+		}
 	}
 	else
 	{
 		UE_LOG(LogRoadside, Error, TEXT("'%s' Failed to find an Enhanced Input Component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
 	}
+}
+
+void ARoadsideCharacter::InteractWithVehicle()
+{
+	UE_LOG(LogRoadside, Verbose, TEXT("Vehicle interaction pressed by %s"), *GetName());
+	if (!HasAuthority() || !GetController())
+	{
+		return;
+	}
+
+	// Search around the character so interaction also works beside the car.
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams ObjectTypes;
+	ObjectTypes.AddObjectTypesToQuery(ECC_Vehicle);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(VehicleInteraction), false, this);
+	GetWorld()->OverlapMultiByObjectType(Overlaps, GetActorLocation(), FQuat::Identity,
+		ObjectTypes, FCollisionShape::MakeSphere(250.0f), Params);
+
+	ARoadsideHatchback* NearestVehicle = nullptr;
+	double NearestDistance = TNumericLimits<double>::Max();
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		ARoadsideHatchback* Vehicle = Cast<ARoadsideHatchback>(Overlap.GetActor());
+		if (Vehicle && !Vehicle->GetController())
+		{
+			const double Distance = FVector::DistSquared(GetActorLocation(), Vehicle->GetActorLocation());
+			if (Distance < NearestDistance)
+			{
+				NearestDistance = Distance;
+				NearestVehicle = Vehicle;
+			}
+		}
+	}
+	if (NearestVehicle)
+	{
+		NearestVehicle->EnterVehicle(this);
+	}
+	else
+	{
+		UE_LOG(LogRoadside, Verbose, TEXT("No unoccupied hatchback within interaction range"));
+	}
+}
+
+void ARoadsideCharacter::RemoveVehicleInteractionMapping()
+{
+	if (VehicleInputSubsystem.IsValid() && VehicleInteractContext)
+	{
+		VehicleInputSubsystem->RemoveMappingContext(VehicleInteractContext);
+	}
+	VehicleInputSubsystem.Reset();
+}
+
+void ARoadsideCharacter::UnPossessed()
+{
+	RemoveVehicleInteractionMapping();
+	Super::UnPossessed();
+}
+
+void ARoadsideCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	RemoveVehicleInteractionMapping();
+	Super::EndPlay(EndPlayReason);
 }
 
 
