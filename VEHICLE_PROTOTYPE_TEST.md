@@ -6,6 +6,18 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Test on the dedicated road
+
+1. Build `RoadsideEditor` with **Development Editor / Win64** while Unreal Editor is closed, then reopen the project.
+2. In the Content Browser, open `/Game/Vehicle/Maps/Lvl_VehicleTest`. The map already contains a hatchback and uses the first-person GameMode.
+3. Press **Play**. Walk to the hatchback, check **[E] Enter vehicle**, then press **E**.
+4. Drive toward the marked road with **W/A/D**. Test **S** for braking and reversing. Check steering and suspension on the flat surface.
+5. Stop beside the road and press **E** when the exit prompt appears. Walk around the car and enter again. Press **Esc** to stop.
+
+The road is approximately 220 metres long and 8 metres wide. The ground provides continuous collision beneath the visual road and markings. The project startup map is unchanged.
+
+The map was created with `Tools/Vehicle/create_vehicle_test_map.py` and checked with `inspect_vehicle_test_map.py` in the Unreal Python commandlet. The creation script refuses to replace an existing map.
+
 ## Test walking, entering and exiting
 
 1. Close Unreal Editor and build `RoadsideEditor` in Visual Studio with **Development Editor / Win64**. Reopen `Roadside.uproject`.

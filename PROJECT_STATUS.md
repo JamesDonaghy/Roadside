@@ -38,6 +38,8 @@ The first-person character can enter a nearby hatchback by pressing the interact
 
 The hatchback now defaults to a fixed first-person driver-seat camera. The chase camera remains available through the Blueprint camera setting. Free look from the seat and a detailed interior are not implemented.
 
+`/Game/Vehicle/Maps/Lvl_VehicleTest` provides a flat ground area, a straight marked road, movable daylight, a player start and a placed hatchback. It uses the first-person GameMode for walking and vehicle entry. Project startup defaults remain unchanged. The road markings are visual and the ground supplies continuous collision.
+
 The aligned prototype mesh and physics asset preserve the four wheel positions and use an upright chassis bone. Both hatchback Blueprints now use these assets. The 1,100 kg pawn enables physics simulation and overrides its chassis-local center of mass to (10, 0, 55) cm. Front and rear spring rates are 180 and 160, with preloads of 20 and 15 and damping ratios of 0.75. These are initial tuning values pending live testing.
 
 ## Implementation decisions
@@ -52,7 +54,8 @@ The aligned prototype mesh and physics asset preserve the four wheel positions a
 - Placed pawns can receive an AI controller by default, which prevented entry. Hatchbacks now disable automatic AI possession and entry searches within a 250 cm sphere around the character. The editor build passed and a commandlet verified the Blueprint defaults. Interactive retesting remains pending.
 - The user confirmed entry works. The driver-seat camera is positioned at (-5, -35, 140) cm in chassis space. The editor target built with a separate module suffix while the editor was open, and a commandlet verified both Blueprint camera defaults. The view and possession transitions still need a playtest.
 - The user confirmed the driver-seat view works. Vehicle prompts now reuse the nearby-car and exit-clearance checks, updating every 0.2 seconds. They show keyboard labels and hide when the action is unavailable. The editor target built successfully. Visual prompt testing remains pending.
+- The user confirmed prompts work. The dedicated vehicle test map and four materials were created in Unreal. A fresh commandlet verified its GameMode, vehicle, road markings and movable lights. The map still needs a visual and Play-in-Editor test.
 
 ## Next step
 
-Verify the prompts using `VEHICLE_PROTOTYPE_TEST.md`. Once they pass, create the basic flat-ground and road test environment.
+Play `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md` and check driving, entry, exit and prompts on the road. After it passes, assess handling on the test route before advancing beyond Stage 1.
