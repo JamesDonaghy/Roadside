@@ -6,6 +6,15 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Remove the front left wheel
+
+1. Close Unreal Editor, build `RoadsideEditor` using **Development Editor / Win64**, and reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Stand beside the front left wheel and aim at the tyre until **[E] Remove front left wheel** appears.
+4. Press **E**. Check the wheel separates, falls and stays on the ground.
+5. Walk away from the loose wheel, enter the car and briefly test low-speed driving. The front left corner should sit lower and that wheel should not provide steering, drive, braking or grip. Stop if the car behaves unstably.
+6. Exit with **E**. Wheel reattachment is a later step.
+
 ## Verify front left wheel motion
 
 1. Close Unreal Editor, build `RoadsideEditor` using **Development Editor / Win64**, and reopen `Roadside.uproject`.
@@ -14,7 +23,7 @@
 4. Enter with **E** and drive slowly using **W**. Steer with **A/D**, brake with **S**, then exit with **E**. Check the wheel turns with steering and the marker changes position as the car rolls.
 5. If the marker stays fixed, record whether the car was driven or pushed and whether steering changed the wheel angle.
 
-The visual uses the Chaos wheel state. The other three wheels remain part of the skeletal chassis for now.
+The visual uses the Chaos wheel state. The other three wheels remain part of the skeletal chassis. Only the front left wheel has a separate visual so far.
 
 ## Inspect the separate front left wheel
 

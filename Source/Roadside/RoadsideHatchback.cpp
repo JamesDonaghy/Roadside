@@ -106,7 +106,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 	FrontLeftWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftWheelVisual"));
 	FrontLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fl"));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
-	FrontLeftWheelVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetPanelInstalledCollision(FrontLeftWheelVisual);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -132,7 +132,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
 	// to the separate visual until a wheel animation graph drives the bone.
 	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-	if (!FrontLeftWheelVisual || !Movement || GetMesh()->GetAnimInstance())
+	if (!FrontLeftWheelVisual || FrontLeftWheelVisual->GetAttachParent() != GetMesh() || !Movement || GetMesh()->GetAnimInstance())
 	{
 		return;
 	}
@@ -198,6 +198,14 @@ bool ARoadsideHatchback::CanReattachRearRightDoor() const
 bool ARoadsideHatchback::CanReattachRearHatch() const
 {
 	return CanReattachPanel(RearHatchPanel, ERoadsideVehicleMountType::RearHatch);
+}
+
+bool ARoadsideHatchback::CanRemoveFrontLeftWheel() const
+{
+	return IsAvailableForEntry() && FrontLeftWheelVisual && FrontLeftWheelVisual->GetStaticMesh()
+		&& FrontLeftWheelVisual->GetAttachParent() == GetMesh()
+		&& FrontLeftWheelVisual->GetAttachSocketName() == TEXT("wheel_fl")
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
 bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
@@ -288,6 +296,10 @@ ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& S
 	{
 		return ERoadsideVehicleMountType::RearHatch;
 	}
+	if (CanRemoveFrontLeftWheel() && IsPanelInSight(FrontLeftWheelVisual, Start, End, Observer))
+	{
+		return ERoadsideVehicleMountType::FrontLeftWheel;
+	}
 	return ERoadsideVehicleMountType::None;
 }
 
@@ -368,6 +380,25 @@ bool ARoadsideHatchback::RemoveRearHatch()
 		return false;
 	}
 	DetachPanel(RearHatchPanel, 40.0f);
+	return true;
+}
+
+bool ARoadsideHatchback::RemoveFrontLeftWheel()
+{
+	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	if (!HasAuthority() || !CanRemoveFrontLeftWheel() || !Movement)
+	{
+		return false;
+	}
+
+	// Keep the Chaos suspension query in place, but collapse its contact radius
+	// and remove drive, steering, braking and grip for the missing tyre.
+	Movement->SetWheelRadius(0, 1.0f);
+	Movement->SetWheelFrictionMultiplier(0, 0.0f);
+	Movement->SetAffectedByEngine(0, false);
+	Movement->SetAffectedBySteering(0, false);
+	Movement->SetAffectedByBrake(0, false);
+	DetachPanel(FrontLeftWheelVisual, 18.0f);
 	return true;
 }
 

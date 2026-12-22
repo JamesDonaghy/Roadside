@@ -104,8 +104,10 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The front left wheel is now a separate visual mesh attached to the `wheel_fl` bone. The chassis retains all four Chaos wheel bones and existing suspension settings. The editor build, import and saved Blueprint checks passed. Visual alignment and motion in Play in Editor remain unverified.
 
-- The user could not see front left wheel motion. Both vehicle Blueprints have no animation class, leaving the wheel bone in its reference pose. The separate visual now follows Chaos wheel rotation, steering and suspension values, and has a visible valve marker and lug details. The editor build and saved asset checks passed. Motion in Play in Editor remains unverified.
+- The user could not see front left wheel motion. Both vehicle Blueprints have no animation class, leaving the wheel bone in its reference pose. The separate visual now follows Chaos wheel rotation, steering and suspension values, and has a visible valve marker and lug details. The editor build and saved asset checks passed. The user confirmed wheel motion works.
+
+- The front left wheel can now be removed with E from a parked, unoccupied vehicle. The detached visual uses convex collision. Chaos keeps the wheel suspension query with a 1 cm radius, while steering, engine drive, braking and tyre grip are disabled for that wheel. The editor build and saved Blueprint checks passed. Play in Editor removal behavior remains unverified.
 
 ## Next step
 
-Retest front left wheel motion in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, plan wheel removal while preserving Chaos suspension behavior.
+Test front left wheel removal and low-speed vehicle behavior in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, implement wheel reattachment.

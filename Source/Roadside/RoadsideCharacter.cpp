@@ -161,6 +161,10 @@ void ARoadsideCharacter::InteractWithVehicle()
 				Vehicle->RemoveRearHatch();
 			}
 		}
+		else if (PanelType == ERoadsideVehicleMountType::FrontLeftWheel)
+		{
+			Vehicle->RemoveFrontLeftWheel();
+		}
 		else if (Vehicle->CanReattachBonnet())
 		{
 			Vehicle->ReattachBonnet();
@@ -255,6 +259,10 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearHatch()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearHatch", "[E] Reattach rear hatch")
 					: NSLOCTEXT("RoadsideVehicle", "RemoveRearHatch", "[E] Remove rear hatch"));
+			}
+			else if (PanelType == ERoadsideVehicleMountType::FrontLeftWheel)
+			{
+				VehiclePrompt->SetPrompt(NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftWheel", "[E] Remove front left wheel"));
 			}
 			else
 			{

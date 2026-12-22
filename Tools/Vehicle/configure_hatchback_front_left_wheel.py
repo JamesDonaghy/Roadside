@@ -31,6 +31,6 @@ for name in ['BP_RoadsideHatchback', 'BP_RoadsideHatchbackDriving']:
     assert visual.get_attach_parent() == mesh
     assert str(visual.get_attach_socket_name()) == 'wheel_fl'
     visual.set_static_mesh(wheel)
-    visual.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    visual.set_collision_enabled(unreal.CollisionEnabled.QUERY_ONLY)
     assert unreal.EditorAssetLibrary.save_loaded_asset(unreal.EditorAssetLibrary.load_asset(path), False)
 unreal.log('Roadside front left wheel assigned to both Blueprints')
