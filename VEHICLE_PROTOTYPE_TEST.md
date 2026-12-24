@@ -6,6 +6,27 @@
 2. Open `Roadside.uproject` with UE 5.9. Allow a module rebuild if prompted.
 3. The default first-person map opens. Click **Play** to run it. Use **W/A/S/D** to move and the **mouse** to look. **Space** jumps. Press **Esc** to stop.
 
+## Inspect and test the separate front right wheel
+
+1. Close Unreal Editor and build `RoadsideEditor` using **Development Editor / Win64**. Reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving`. Select `FrontRightWheelVisual`. Confirm it is attached to the skeletal mesh at `wheel_fr`.
+3. Temporarily disable **Visible**. Only the front right wheel should disappear. Restore visibility and discard the temporary change.
+4. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Check the front right wheel aligns with the other wheels.
+5. Push the car slowly while watching the valve marker. Enter with **E**, steer with **A/D**, and drive slowly using **W**. Confirm the wheel rotates and steers. Exit with **E**.
+
+The wheel is visual only for now. Chaos still handles suspension and driving. To reproduce the assets in a clean project, run `prepare_hatchback_front_right_wheel.py` with Blender Python, then `import_hatchback_front_right_wheel.py`, `configure_hatchback_front_right_wheel.py`, `configure_front_right_wheel_collision.py` and `inspect_hatchback_front_right_wheel.py` in the Unreal Python commandlet with the editor closed.
+
+## Reattach the front left wheel
+
+1. Close Unreal Editor, build `RoadsideEditor` using **Development Editor / Win64**, and reopen `Roadside.uproject`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+3. Remove the front left wheel with **E**.
+4. Aim at the loose wheel near the car until **[E] Reattach front left wheel** appears. Press **E** and check it snaps onto the hub.
+5. Enter the car and test at low speed. Check that the wheel turns, rolls and the front left corner returns to normal height.
+6. Remove and reattach once more to check the Chaos wheel settings restore reliably.
+
+If the wheel rolls away, stop and bring the vehicle within 300 cm of it before targeting. The vehicle must be parked and unoccupied.
+
 ## Remove the front left wheel
 
 1. Close Unreal Editor, build `RoadsideEditor` using **Development Editor / Win64**, and reopen `Roadside.uproject`.
@@ -13,7 +34,7 @@
 3. Stand beside the front left wheel and aim at the tyre until **[E] Remove front left wheel** appears.
 4. Press **E**. Check the wheel separates, falls and stays on the ground.
 5. Walk away from the loose wheel, enter the car and briefly test low-speed driving. The front left corner should sit lower and that wheel should not provide steering, drive, braking or grip. Stop if the car behaves unstably.
-6. Exit with **E**. Wheel reattachment is a later step.
+6. Exit with **E**. Wheel reattachment is covered in the next test section.
 
 ## Verify front left wheel motion
 
@@ -316,6 +337,15 @@ Both hatchback Blueprints now reference `SK_RoadsideHatchbackCabin` and `PA_Road
 5. Drag `BP_RoadsideHatchback` into the first-person level viewport onto a flat area. Press **End** to snap it to the floor if needed. Click **Play**, walk around it and inspect its size and appearance. Use **Esc** to stop. The level can remain unsaved for this test.
 
 The original Blueprint remains available for this visual inspection. The user confirmed the earlier prototype test passed. The driving test above uses a separate Blueprint.
+
+## Test all four wheel visuals and interactions
+
+1. Open `BP_RoadsideHatchbackDriving` and verify the four wheel visuals align to `wheel_fl`, `wheel_fr`, `wheel_rl` and `wheel_rr`. The same setup is assigned in `BP_RoadsideHatchback`.
+2. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Walk to each corner. Aim at the wheel until its prompt reads **[E] Remove ... wheel**, then press **E**. The detached wheel should fall onto the road and remain there.
+3. Aim at the detached wheel within about 300 cm of its original corner. The prompt should read **[E] Reattach ... wheel**. Press **E** and confirm that it snaps back to that corner.
+4. Repeat for the front right, rear left and rear right wheels. Confirm the car stays parked, the reattached front right steers, and the reattached wheels rotate during a short drive. Press **Esc** to stop.
+
+The editor import and `inspect_hatchback_wheels.py` check passed for both Blueprints. The right and rear wheel interactions still need Play in Editor verification.
 
 ## Source and regeneration
 

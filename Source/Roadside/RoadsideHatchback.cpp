@@ -107,6 +107,15 @@ ARoadsideHatchback::ARoadsideHatchback()
 	FrontLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fl"));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
 	SetPanelInstalledCollision(FrontLeftWheelVisual);
+	FrontRightWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontRightWheelVisual"));
+	FrontRightWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fr"));
+	SetPanelInstalledCollision(FrontRightWheelVisual);
+	RearLeftWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearLeftWheelVisual"));
+	RearLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_rl"));
+	SetPanelInstalledCollision(RearLeftWheelVisual);
+	RearRightWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightWheelVisual"));
+	RearRightWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_rr"));
+	SetPanelInstalledCollision(RearRightWheelVisual);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -132,19 +141,24 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
 	// to the separate visual until a wheel animation graph drives the bone.
 	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-	if (!FrontLeftWheelVisual || FrontLeftWheelVisual->GetAttachParent() != GetMesh() || !Movement || GetMesh()->GetAnimInstance())
+	if (!Movement || GetMesh()->GetAnimInstance() || !Movement->PhysicsVehicleOutput())
 	{
 		return;
 	}
-	if (!Movement->PhysicsVehicleOutput() || !Movement->PhysicsVehicleOutput()->Wheels.IsValidIndex(0)
-		|| !Movement->Wheels.IsValidIndex(0) || !Movement->Wheels[0])
+	for (int32 WheelIndex = 0; WheelIndex < 4; ++WheelIndex)
 	{
-		return;
+		UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
+		if (!Visual || Visual->GetAttachParent() != GetMesh()
+			|| !Movement->PhysicsVehicleOutput()->Wheels.IsValidIndex(WheelIndex)
+			|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
+		{
+			continue;
+		}
+		const UChaosVehicleWheel* Wheel = Movement->Wheels[WheelIndex];
+		const FVector SuspensionOffset = -Wheel->GetSuspensionAxis() * Wheel->GetSuspensionOffset();
+		Visual->SetRelativeLocationAndRotation(SuspensionOffset,
+			FRotator(Wheel->GetRotationAngle(), Wheel->GetSteerAngle(), 0.0f));
 	}
-	const UChaosVehicleWheel* Wheel = Movement->Wheels[0];
-	const FVector SuspensionOffset = -Wheel->GetSuspensionAxis() * Wheel->GetSuspensionOffset();
-	FrontLeftWheelVisual->SetRelativeLocationAndRotation(SuspensionOffset,
-		FRotator(Wheel->GetRotationAngle(), Wheel->GetSteerAngle(), 0.0f));
 }
 
 URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVehicleMountType MountType) const
@@ -202,10 +216,50 @@ bool ARoadsideHatchback::CanReattachRearHatch() const
 
 bool ARoadsideHatchback::CanRemoveFrontLeftWheel() const
 {
-	return IsAvailableForEntry() && FrontLeftWheelVisual && FrontLeftWheelVisual->GetStaticMesh()
-		&& FrontLeftWheelVisual->GetAttachParent() == GetMesh()
-		&& FrontLeftWheelVisual->GetAttachSocketName() == TEXT("wheel_fl")
+	return CanRemoveWheel(0);
+}
+
+bool ARoadsideHatchback::CanReattachFrontLeftWheel() const
+{
+	return CanReattachWheel(0);
+}
+
+bool ARoadsideHatchback::CanRemoveFrontRightWheel() const { return CanRemoveWheel(1); }
+bool ARoadsideHatchback::CanReattachFrontRightWheel() const { return CanReattachWheel(1); }
+bool ARoadsideHatchback::CanRemoveRearLeftWheel() const { return CanRemoveWheel(2); }
+bool ARoadsideHatchback::CanReattachRearLeftWheel() const { return CanReattachWheel(2); }
+bool ARoadsideHatchback::CanRemoveRearRightWheel() const { return CanRemoveWheel(3); }
+bool ARoadsideHatchback::CanReattachRearRightWheel() const { return CanReattachWheel(3); }
+
+UStaticMeshComponent* ARoadsideHatchback::GetWheelVisual(int32 WheelIndex) const
+{
+	UStaticMeshComponent* const Visuals[] = { FrontLeftWheelVisual, FrontRightWheelVisual, RearLeftWheelVisual, RearRightWheelVisual };
+	return Visuals[WheelIndex >= 0 && WheelIndex < UE_ARRAY_COUNT(Visuals) ? WheelIndex : 0];
+}
+
+FName ARoadsideHatchback::GetWheelBoneName(int32 WheelIndex) const
+{
+	static const FName BoneNames[] = { TEXT("wheel_fl"), TEXT("wheel_fr"), TEXT("wheel_rl"), TEXT("wheel_rr") };
+	return BoneNames[WheelIndex >= 0 && WheelIndex < UE_ARRAY_COUNT(BoneNames) ? WheelIndex : 0];
+}
+
+bool ARoadsideHatchback::CanRemoveWheel(int32 WheelIndex) const
+{
+	const UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
+	return IsAvailableForEntry() && Visual && Visual->GetStaticMesh()
+		&& Visual->GetAttachParent() == GetMesh() && Visual->GetAttachSocketName() == GetWheelBoneName(WheelIndex)
 		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+}
+
+bool ARoadsideHatchback::CanReattachWheel(int32 WheelIndex) const
+{
+	const UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
+	const FName BoneName = GetWheelBoneName(WheelIndex);
+	return IsAvailableForEntry() && Visual && Visual->GetStaticMesh()
+		&& !Visual->GetAttachParent() && Visual->IsSimulatingPhysics()
+		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
+		&& GetMesh()->DoesSocketExist(BoneName)
+		&& FVector::DistSquared(Visual->GetComponentLocation(), GetMesh()->GetSocketLocation(BoneName)) <= FMath::Square(300.0f);
 }
 
 bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
@@ -296,9 +350,14 @@ ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& S
 	{
 		return ERoadsideVehicleMountType::RearHatch;
 	}
-	if (CanRemoveFrontLeftWheel() && IsPanelInSight(FrontLeftWheelVisual, Start, End, Observer))
+	const ERoadsideVehicleMountType WheelTypes[] = { ERoadsideVehicleMountType::FrontLeftWheel, ERoadsideVehicleMountType::FrontRightWheel, ERoadsideVehicleMountType::RearLeftWheel, ERoadsideVehicleMountType::RearRightWheel };
+	for (int32 WheelIndex = 0; WheelIndex < UE_ARRAY_COUNT(WheelTypes); ++WheelIndex)
 	{
-		return ERoadsideVehicleMountType::FrontLeftWheel;
+		if ((CanRemoveWheel(WheelIndex) || CanReattachWheel(WheelIndex))
+			&& IsPanelInSight(GetWheelVisual(WheelIndex), Start, End, Observer))
+		{
+			return WheelTypes[WheelIndex];
+		}
 	}
 	return ERoadsideVehicleMountType::None;
 }
@@ -385,20 +444,66 @@ bool ARoadsideHatchback::RemoveRearHatch()
 
 bool ARoadsideHatchback::RemoveFrontLeftWheel()
 {
+	return RemoveWheel(0);
+}
+
+bool ARoadsideHatchback::ReattachFrontLeftWheel()
+{
+	return ReattachWheel(0);
+}
+
+bool ARoadsideHatchback::RemoveFrontRightWheel() { return RemoveWheel(1); }
+bool ARoadsideHatchback::ReattachFrontRightWheel() { return ReattachWheel(1); }
+bool ARoadsideHatchback::RemoveRearLeftWheel() { return RemoveWheel(2); }
+bool ARoadsideHatchback::ReattachRearLeftWheel() { return ReattachWheel(2); }
+bool ARoadsideHatchback::RemoveRearRightWheel() { return RemoveWheel(3); }
+bool ARoadsideHatchback::ReattachRearRightWheel() { return ReattachWheel(3); }
+
+bool ARoadsideHatchback::RemoveWheel(int32 WheelIndex)
+{
 	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-	if (!HasAuthority() || !CanRemoveFrontLeftWheel() || !Movement)
+	if (!HasAuthority() || !CanRemoveWheel(WheelIndex) || !Movement
+		|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
 	{
 		return false;
 	}
+	Movement->SetWheelRadius(WheelIndex, 1.0f);
+	Movement->SetWheelFrictionMultiplier(WheelIndex, 0.0f);
+	Movement->SetAffectedByEngine(WheelIndex, false);
+	Movement->SetAffectedBySteering(WheelIndex, false);
+	Movement->SetAffectedByBrake(WheelIndex, false);
+	Movement->SetAffectedByHandbrake(WheelIndex, false);
+	DetachPanel(GetWheelVisual(WheelIndex), 18.0f);
+	return true;
+}
 
-	// Keep the Chaos suspension query in place, but collapse its contact radius
-	// and remove drive, steering, braking and grip for the missing tyre.
-	Movement->SetWheelRadius(0, 1.0f);
-	Movement->SetWheelFrictionMultiplier(0, 0.0f);
-	Movement->SetAffectedByEngine(0, false);
-	Movement->SetAffectedBySteering(0, false);
-	Movement->SetAffectedByBrake(0, false);
-	DetachPanel(FrontLeftWheelVisual, 18.0f);
+bool ARoadsideHatchback::ReattachWheel(int32 WheelIndex)
+{
+	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
+	if (!HasAuthority() || !CanReattachWheel(WheelIndex) || !Movement
+		|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
+	{
+		return false;
+	}
+	UChaosVehicleWheel* Wheel = Movement->Wheels[WheelIndex];
+	Visual->SetSimulatePhysics(false);
+	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (!Visual->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, GetWheelBoneName(WheelIndex)))
+	{
+		Visual->SetCollisionProfileName(TEXT("PhysicsActor"));
+		Visual->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Visual->SetSimulatePhysics(true);
+		return false;
+	}
+	Visual->SetRelativeTransform(FTransform::Identity);
+	SetPanelInstalledCollision(Visual);
+	Movement->SetWheelRadius(WheelIndex, Wheel->WheelRadius);
+	Movement->SetWheelFrictionMultiplier(WheelIndex, Wheel->FrictionForceMultiplier);
+	Movement->SetAffectedByEngine(WheelIndex, Wheel->bAffectedByEngine);
+	Movement->SetAffectedBySteering(WheelIndex, Wheel->bAffectedBySteering);
+	Movement->SetAffectedByBrake(WheelIndex, Wheel->bAffectedByBrake);
+	Movement->SetAffectedByHandbrake(WheelIndex, Wheel->bAffectedByHandbrake);
 	return true;
 }
 

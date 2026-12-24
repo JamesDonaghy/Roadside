@@ -42,6 +42,13 @@ public:
 	bool CanRemoveRearHatch() const;
 	bool CanReattachRearHatch() const;
 	bool CanRemoveFrontLeftWheel() const;
+	bool CanReattachFrontLeftWheel() const;
+	bool CanRemoveFrontRightWheel() const;
+	bool CanReattachFrontRightWheel() const;
+	bool CanRemoveRearLeftWheel() const;
+	bool CanReattachRearLeftWheel() const;
+	bool CanRemoveRearRightWheel() const;
+	bool CanReattachRearRightWheel() const;
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
 	/** Detaches the bonnet in world space and enables its physics. */
@@ -96,6 +103,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
 	bool RemoveFrontLeftWheel();
 
+	/** Snaps a nearby front left wheel back onto its Chaos wheel bone. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool ReattachFrontLeftWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool RemoveFrontRightWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool ReattachFrontRightWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool RemoveRearLeftWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool ReattachRearLeftWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool RemoveRearRightWheel();
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
+	bool ReattachRearRightWheel();
+
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
 	URoadsideVehicleMountComponent* FindVehicleMount(ERoadsideVehicleMountType MountType) const;
@@ -138,6 +161,16 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
 	TObjectPtr<UStaticMeshComponent> FrontLeftWheelVisual;
 
+	/** Visual wheel follows the Chaos-driven front right wheel bone. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
+	TObjectPtr<UStaticMeshComponent> FrontRightWheelVisual;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
+	TObjectPtr<UStaticMeshComponent> RearLeftWheelVisual;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
+	TObjectPtr<UStaticMeshComponent> RearRightWheelVisual;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -176,6 +209,12 @@ private:
 	void DetachPanel(UStaticMeshComponent* Panel, float MassKg);
 	bool CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const;
 	bool ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type);
+	UStaticMeshComponent* GetWheelVisual(int32 WheelIndex) const;
+	FName GetWheelBoneName(int32 WheelIndex) const;
+	bool CanRemoveWheel(int32 WheelIndex) const;
+	bool CanReattachWheel(int32 WheelIndex) const;
+	bool RemoveWheel(int32 WheelIndex);
+	bool ReattachWheel(int32 WheelIndex);
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
 	void SteeringInput(const FInputActionValue& Value);

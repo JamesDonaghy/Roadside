@@ -15,7 +15,10 @@ enum class ERoadsideVehicleMountType : uint8
 	RearRightDoor,
 	Bonnet,
 	RearHatch,
-	FrontLeftWheel
+	FrontLeftWheel,
+	FrontRightWheel,
+	RearLeftWheel,
+	RearRightWheel
 };
 
 /** A chassis-relative attachment transform for a vehicle part. */

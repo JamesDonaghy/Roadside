@@ -106,8 +106,13 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The user could not see front left wheel motion. Both vehicle Blueprints have no animation class, leaving the wheel bone in its reference pose. The separate visual now follows Chaos wheel rotation, steering and suspension values, and has a visible valve marker and lug details. The editor build and saved asset checks passed. The user confirmed wheel motion works.
 
-- The front left wheel can now be removed with E from a parked, unoccupied vehicle. The detached visual uses convex collision. Chaos keeps the wheel suspension query with a 1 cm radius, while steering, engine drive, braking and tyre grip are disabled for that wheel. The editor build and saved Blueprint checks passed. Play in Editor removal behavior remains unverified.
+- The front left wheel can now be removed with E from a parked, unoccupied vehicle. The detached visual uses convex collision. Chaos keeps the wheel suspension query with a 1 cm radius, while steering, engine drive, braking and tyre grip are disabled for that wheel. The editor build and saved Blueprint checks passed. The user confirmed wheel removal works.
 
-## Next step
+- The front left wheel now reattaches with E when targeted within 300 cm of its wheel bone on a parked, unoccupied vehicle. The original Chaos radius, grip, steering, engine drive and braking settings are restored. The editor build passed. The user confirmed front left wheel reattachment works.
 
-Test front left wheel removal and low-speed vehicle behavior in `Lvl_VehicleTest` using `VEHICLE_PROTOTYPE_TEST.md`. After confirmation, implement wheel reattachment.
+- Stage 2 wheel work now has a shared C++ path for all four wheel visuals. The four visuals follow Chaos rotation, steering and suspension, and each can be detached and reattached to its matching wheel bone. Detaching disables that wheel's radius, grip, drive, steering and braking; reattachment restores the configured wheel values. These C++ changes compile successfully with the `RoadsideEditor` target.
+- `Tools/Vehicle/prepare_hatchback_wheels.py` separates all four wheel meshes in the Blender source and exports a chassis without wheel geometry. The open Unreal editor imported the body and four wheel assets, added convex collision, and assigned them to both hatchback Blueprints. `inspect_hatchback_wheels.py` passed for both Blueprints, confirming the skeleton, physics asset, meshes, sockets and collision. Play in Editor removal and reattachment for the right and rear wheels still need verification.
+
+## Current verification
+
+The all-wheel assets and Blueprint defaults are imported and verified. Follow the four-wheel Play in Editor checks in `VEHICLE_PROTOTYPE_TEST.md` to validate removal, reattachment and driving behavior at all four corners before marking this milestone complete.
