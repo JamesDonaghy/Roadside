@@ -426,6 +426,15 @@ A car without a changed value should show 80%.
 5. Refit the filter. Full power should return.
 6. Remove the battery and the air filter together. They should land in separate places, and both should refit.
 
+## Check the radiator and overheating
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and set **Engine Heating Time** under **Vehicle > Mechanical** to 10, so it heats six times faster. Do not save the map.
+2. Press **Play** and drive flat out for a minute. The engine should not overheat with the radiator fitted.
+3. Get out, remove the bonnet, then hold **E** on the wide, upright part at the front of the engine bay to remove the radiator.
+4. Drive flat out. Within about 15 seconds the prompt should show **Engine overheating** and the car should lose most of its power.
+5. Stop and wait in the car. After about ten seconds the message should clear and power should return.
+6. Refit the radiator. The car should drive flat out again without overheating.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

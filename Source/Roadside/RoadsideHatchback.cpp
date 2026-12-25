@@ -52,7 +52,8 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
 		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
 		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition },
-		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition }
+		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition },
+		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition }
 	};
 	return Parts;
 }
@@ -126,6 +127,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 	// Part centres, resting on the flat surface under the bonnet.
 	AddPanelMount(TEXT("BatteryMount"), ERoadsideVehicleMountType::Battery, FVector(150, -40, 83.5));
 	AddPanelMount(TEXT("AirFilterMount"), ERoadsideVehicleMountType::AirFilter, FVector(150, 30, 80));
+	AddPanelMount(TEXT("RadiatorMount"), ERoadsideVehicleMountType::Radiator, FVector(188, 0, 83));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
 	for (const FVehiclePart& Part : GetVehicleParts())
 	{
@@ -157,6 +159,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	DrainBattery(DeltaSeconds);
 	WearAirFilter(DeltaSeconds);
+	UpdateEngineTemperature(DeltaSeconds);
 	UpdateEnginePower();
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
@@ -366,7 +369,8 @@ bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Compone
 	// Chassis-space spots, in order of preference. The player usually stands at
 	// the front of the car, so some of these may be occupied.
 	const FVector2D Spots[] = {
-		FVector2D(235, 0), FVector2D(235, -60), FVector2D(235, 60), FVector2D(150, -120), FVector2D(150, 120)
+		FVector2D(235, 0), FVector2D(235, -60), FVector2D(235, 60), FVector2D(150, -120), FVector2D(150, 120),
+		FVector2D(290, 0), FVector2D(150, -165), FVector2D(150, 165)
 	};
 	const FVector Extent = Component->GetStaticMesh()->GetBounds().BoxExtent * Component->GetComponentScale().GetAbs();
 	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
@@ -570,7 +574,42 @@ void ARoadsideHatchback::WearAirFilter(float DeltaSeconds)
 float ARoadsideHatchback::GetEnginePowerScale() const
 {
 	const float Condition = IsPartFitted(ERoadsideVehicleMountType::AirFilter) ? AirFilterCondition : 0.0f;
-	return FMath::Lerp(MinimumAirFilterPower, 1.0f, Condition / 100.0f);
+	const float FilterScale = FMath::Lerp(MinimumAirFilterPower, 1.0f, Condition / 100.0f);
+	return bEngineOverheated ? FilterScale * OverheatedEnginePower : FilterScale;
+}
+
+void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	constexpr float OutsideTemperature = 20.0f;
+	constexpr float NormalTemperature = 90.0f;
+	// Extra heat at full throttle with no cooling at all.
+	constexpr float UncooledExtraHeat = 70.0f;
+	constexpr float IdleLoad = 0.2f;
+	constexpr float OverheatTemperature = 120.0f;
+	constexpr float RecoverTemperature = 110.0f;
+	// An engine that is off cools more slowly than a running one changes temperature.
+	constexpr float EngineOffTimeScale = 5.0f;
+
+	float TargetTemperature = OutsideTemperature;
+	float ChangeTime = EngineHeatingTime * EngineOffTimeScale;
+	// The engine counts as running while someone is in the car, until ignition exists.
+	if (GetController() && HasBatteryPower())
+	{
+		// The brake input also drives the car in reverse.
+		UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+		const float Throttle = FMath::Max(Movement->GetThrottleInput(), Movement->GetForwardSpeed() < -10.0f ? Movement->GetBrakeInput() : 0.0f);
+		const float Load = FMath::Lerp(IdleLoad, 1.0f, Throttle * GetEnginePowerScale());
+		const float Cooling = IsPartFitted(ERoadsideVehicleMountType::Radiator) ? RadiatorCondition / 100.0f : 0.0f;
+		TargetTemperature = NormalTemperature + UncooledExtraHeat * (1.0f - Cooling) * Load;
+		ChangeTime = EngineHeatingTime;
+	}
+	EngineTemperature = FMath::Lerp(TargetTemperature, EngineTemperature, FMath::Exp(-DeltaSeconds / FMath::Max(ChangeTime, 1.0f)));
+	// Separate limits stop the engine flicking in and out of overheating.
+	bEngineOverheated = EngineTemperature >= (bEngineOverheated ? RecoverTemperature : OverheatTemperature);
 }
 
 void ARoadsideHatchback::UpdateEnginePower()
@@ -731,6 +770,10 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	if (!HasBatteryPower())
 	{
 		Lines.Add(IsPartFitted(ERoadsideVehicleMountType::Battery) ? NSLOCTEXT("RoadsideVehicle", "BatteryDead", "Battery dead") : NSLOCTEXT("RoadsideVehicle", "NoBattery", "No battery"));
+	}
+	if (bEngineOverheated)
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "EngineOverheating", "Engine overheating"));
 	}
 	FVector ExitPosition;
 	if (FindExitPosition(ExitPosition))

@@ -61,7 +61,11 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool HasBatteryPower() const;
 
-	/** Share of full engine power available, from 0 to 1, based on the air filter. */
+	/** Whether the engine has overheated and not yet cooled down enough to recover. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool IsEngineOverheated() const { return bEngineOverheated; }
+
+	/** Share of full engine power available, from 0 to 1, based on the air filter and overheating. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	float GetEnginePowerScale() const;
 
@@ -144,6 +148,26 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
 	float MinimumAirFilterPower = 0.6f;
 
+	/** Radiator at the front of the engine bay, attached to RadiatorMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> RadiatorPart;
+
+	/** Radiator condition from 0 (no cooling) to 100 (new). Kept while the radiator is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float RadiatorCondition = 80.0f;
+
+	/** Engine temperature in Celsius. */
+	UPROPERTY(VisibleAnywhere, Transient, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	float EngineTemperature = 20.0f;
+
+	/** How slowly a running engine changes temperature. Lower values overheat sooner. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="1", ForceUnits="s"))
+	float EngineHeatingTime = 60.0f;
+
+	/** Share of engine power left while the engine is overheated. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
+	float OverheatedEnginePower = 0.25f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -197,6 +221,8 @@ private:
 	bool IsPartFitted(ERoadsideVehicleMountType PartType) const;
 	void DrainBattery(float DeltaSeconds);
 	void WearAirFilter(float DeltaSeconds);
+	void UpdateEngineTemperature(float DeltaSeconds);
+	bool bEngineOverheated = false;
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();
 	float AppliedEnginePowerScale = 1.0f;
