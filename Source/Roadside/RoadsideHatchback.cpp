@@ -18,6 +18,37 @@
 #include "RoadsideVehiclePrompt.h"
 #include "TimerManager.h"
 
+struct ARoadsideHatchback::FVehiclePart
+{
+	ERoadsideVehicleMountType Type;
+	TObjectPtr<UStaticMeshComponent> ARoadsideHatchback::* Component;
+	/** Saved in the Blueprints and maps, so existing names must not change. */
+	const TCHAR* ComponentName;
+	FText DisplayName;
+	float MassKg;
+	/** Wheels only. Panels attach to the mount matching their type. */
+	int32 WheelIndex = INDEX_NONE;
+	FName WheelBone;
+};
+
+TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicleParts()
+{
+	using EType = ERoadsideVehicleMountType;
+	static const FVehiclePart Parts[] = {
+		{ EType::Bonnet, &ARoadsideHatchback::BonnetPanel, TEXT("BonnetPanel"), NSLOCTEXT("RoadsideVehicle", "BonnetName", "bonnet"), 18.0f },
+		{ EType::FrontLeftDoor, &ARoadsideHatchback::FrontLeftDoorPanel, TEXT("FrontLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontLeftDoorName", "front left door"), 30.0f },
+		{ EType::FrontRightDoor, &ARoadsideHatchback::FrontRightDoorPanel, TEXT("FrontRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontRightDoorName", "front right door"), 30.0f },
+		{ EType::RearLeftDoor, &ARoadsideHatchback::RearLeftDoorPanel, TEXT("RearLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearLeftDoorName", "rear left door"), 30.0f },
+		{ EType::RearRightDoor, &ARoadsideHatchback::RearRightDoorPanel, TEXT("RearRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearRightDoorName", "rear right door"), 30.0f },
+		{ EType::RearHatch, &ARoadsideHatchback::RearHatchPanel, TEXT("RearHatchPanel"), NSLOCTEXT("RoadsideVehicle", "RearHatchName", "rear hatch"), 40.0f },
+		{ EType::FrontLeftWheel, &ARoadsideHatchback::FrontLeftWheelVisual, TEXT("FrontLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontLeftWheelName", "front left wheel"), 18.0f, 0, TEXT("wheel_fl") },
+		{ EType::FrontRightWheel, &ARoadsideHatchback::FrontRightWheelVisual, TEXT("FrontRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontRightWheelName", "front right wheel"), 18.0f, 1, TEXT("wheel_fr") },
+		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
+		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") }
+	};
+	return Parts;
+}
+
 ARoadsideHatchback::ARoadsideHatchback()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -85,37 +116,14 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearRightDoorMount"), ERoadsideVehicleMountType::RearRightDoor, FVector(-90, 75, 110));
 	AddPanelMount(TEXT("BonnetMount"), ERoadsideVehicleMountType::Bonnet, FVector(145, 0, 101));
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
-	BonnetPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BonnetPanel"));
-	BonnetPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::Bonnet));
-	SetPanelInstalledCollision(BonnetPanel);
-	FrontLeftDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftDoorPanel"));
-	FrontLeftDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::FrontLeftDoor));
-	SetPanelInstalledCollision(FrontLeftDoorPanel);
-	FrontRightDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontRightDoorPanel"));
-	FrontRightDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::FrontRightDoor));
-	SetPanelInstalledCollision(FrontRightDoorPanel);
-	RearLeftDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearLeftDoorPanel"));
-	RearLeftDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearLeftDoor));
-	SetPanelInstalledCollision(RearLeftDoorPanel);
-	RearRightDoorPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightDoorPanel"));
-	RearRightDoorPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearRightDoor));
-	SetPanelInstalledCollision(RearRightDoorPanel);
-	RearHatchPanel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearHatchPanel"));
-	RearHatchPanel->SetupAttachment(FindVehicleMount(ERoadsideVehicleMountType::RearHatch));
-	SetPanelInstalledCollision(RearHatchPanel);
-	FrontLeftWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftWheelVisual"));
-	FrontLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fl"));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
-	SetPanelInstalledCollision(FrontLeftWheelVisual);
-	FrontRightWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontRightWheelVisual"));
-	FrontRightWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_fr"));
-	SetPanelInstalledCollision(FrontRightWheelVisual);
-	RearLeftWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearLeftWheelVisual"));
-	RearLeftWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_rl"));
-	SetPanelInstalledCollision(RearLeftWheelVisual);
-	RearRightWheelVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightWheelVisual"));
-	RearRightWheelVisual->SetupAttachment(GetMesh(), TEXT("wheel_rr"));
-	SetPanelInstalledCollision(RearRightWheelVisual);
+	for (const FVehiclePart& Part : GetVehicleParts())
+	{
+		UStaticMeshComponent* Component = CreateDefaultSubobject<UStaticMeshComponent>(Part.ComponentName);
+		Component->SetupAttachment(GetPartParent(Part), Part.WheelBone);
+		SetPartInstalledCollision(Component);
+		this->*Part.Component = Component;
+	}
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
@@ -145,10 +153,11 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	for (int32 WheelIndex = 0; WheelIndex < 4; ++WheelIndex)
+	for (const FVehiclePart& Part : GetVehicleParts())
 	{
-		UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
-		if (!Visual || Visual->GetAttachParent() != GetMesh()
+		const int32 WheelIndex = Part.WheelIndex;
+		UStaticMeshComponent* Visual = this->*Part.Component;
+		if (WheelIndex == INDEX_NONE || !Visual || Visual->GetAttachParent() != GetMesh()
 			|| !Movement->PhysicsVehicleOutput()->Wheels.IsValidIndex(WheelIndex)
 			|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
 		{
@@ -177,392 +186,201 @@ URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVe
 	return nullptr;
 }
 
-bool ARoadsideHatchback::CanRemoveBonnet() const
+const ARoadsideHatchback::FVehiclePart* ARoadsideHatchback::FindVehiclePart(ERoadsideVehicleMountType PartType)
 {
-	return IsAvailableForEntry() && BonnetPanel && BonnetPanel->GetStaticMesh()
-		&& BonnetPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::Bonnet)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
+	for (const FVehiclePart& Part : GetVehicleParts())
+	{
+		if (Part.Type == PartType)
+		{
+			return &Part;
+		}
+	}
+	return nullptr;
 }
 
-bool ARoadsideHatchback::CanReattachBonnet() const
+FText ARoadsideHatchback::GetPartDisplayName(ERoadsideVehicleMountType PartType)
 {
-	return CanReattachPanel(BonnetPanel, ERoadsideVehicleMountType::Bonnet);
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	return Part ? Part->DisplayName : FText::GetEmpty();
 }
 
-bool ARoadsideHatchback::CanReattachFrontLeftDoor() const
+USceneComponent* ARoadsideHatchback::GetPartParent(const FVehiclePart& Part) const
 {
-	return CanReattachPanel(FrontLeftDoorPanel, ERoadsideVehicleMountType::FrontLeftDoor);
+	if (Part.WheelIndex != INDEX_NONE)
+	{
+		return GetMesh();
+	}
+	return FindVehicleMount(Part.Type);
 }
 
-bool ARoadsideHatchback::CanReattachFrontRightDoor() const
+bool ARoadsideHatchback::IsParkedAndUnoccupied() const
 {
-	return CanReattachPanel(FrontRightDoorPanel, ERoadsideVehicleMountType::FrontRightDoor);
+	return IsAvailableForEntry() && GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
-bool ARoadsideHatchback::CanReattachRearLeftDoor() const
+bool ARoadsideHatchback::CanRemovePart(ERoadsideVehicleMountType PartType) const
 {
-	return CanReattachPanel(RearLeftDoorPanel, ERoadsideVehicleMountType::RearLeftDoor);
-}
-
-bool ARoadsideHatchback::CanReattachRearRightDoor() const
-{
-	return CanReattachPanel(RearRightDoorPanel, ERoadsideVehicleMountType::RearRightDoor);
-}
-
-bool ARoadsideHatchback::CanReattachRearHatch() const
-{
-	return CanReattachPanel(RearHatchPanel, ERoadsideVehicleMountType::RearHatch);
-}
-
-bool ARoadsideHatchback::CanRemoveFrontLeftWheel() const
-{
-	return CanRemoveWheel(0);
-}
-
-bool ARoadsideHatchback::CanReattachFrontLeftWheel() const
-{
-	return CanReattachWheel(0);
-}
-
-bool ARoadsideHatchback::CanRemoveFrontRightWheel() const { return CanRemoveWheel(1); }
-bool ARoadsideHatchback::CanReattachFrontRightWheel() const { return CanReattachWheel(1); }
-bool ARoadsideHatchback::CanRemoveRearLeftWheel() const { return CanRemoveWheel(2); }
-bool ARoadsideHatchback::CanReattachRearLeftWheel() const { return CanReattachWheel(2); }
-bool ARoadsideHatchback::CanRemoveRearRightWheel() const { return CanRemoveWheel(3); }
-bool ARoadsideHatchback::CanReattachRearRightWheel() const { return CanReattachWheel(3); }
-
-UStaticMeshComponent* ARoadsideHatchback::GetWheelVisual(int32 WheelIndex) const
-{
-	UStaticMeshComponent* const Visuals[] = { FrontLeftWheelVisual, FrontRightWheelVisual, RearLeftWheelVisual, RearRightWheelVisual };
-	return Visuals[WheelIndex >= 0 && WheelIndex < UE_ARRAY_COUNT(Visuals) ? WheelIndex : 0];
-}
-
-FName ARoadsideHatchback::GetWheelBoneName(int32 WheelIndex) const
-{
-	static const FName BoneNames[] = { TEXT("wheel_fl"), TEXT("wheel_fr"), TEXT("wheel_rl"), TEXT("wheel_rr") };
-	return BoneNames[WheelIndex >= 0 && WheelIndex < UE_ARRAY_COUNT(BoneNames) ? WheelIndex : 0];
-}
-
-bool ARoadsideHatchback::CanRemoveWheel(int32 WheelIndex) const
-{
-	const UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
-	return IsAvailableForEntry() && Visual && Visual->GetStaticMesh()
-		&& Visual->GetAttachParent() == GetMesh() && Visual->GetAttachSocketName() == GetWheelBoneName(WheelIndex)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::CanReattachWheel(int32 WheelIndex) const
-{
-	const UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
-	const FName BoneName = GetWheelBoneName(WheelIndex);
-	return IsAvailableForEntry() && Visual && Visual->GetStaticMesh()
-		&& !Visual->GetAttachParent() && Visual->IsSimulatingPhysics()
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
-		&& GetMesh()->DoesSocketExist(BoneName)
-		&& FVector::DistSquared(Visual->GetComponentLocation(), GetMesh()->GetSocketLocation(BoneName)) <= FMath::Square(300.0f);
-}
-
-bool ARoadsideHatchback::CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const
-{
-	const URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
-	return IsAvailableForEntry() && Mount && Panel && Panel->GetStaticMesh()
-		&& !Panel->GetAttachParent() && Panel->IsSimulatingPhysics()
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f)
-		&& FVector::DistSquared(Panel->GetComponentLocation(), Mount->GetComponentLocation()) <= FMath::Square(300.0f);
-}
-
-bool ARoadsideHatchback::CanRemoveFrontLeftDoor() const
-{
-	return IsAvailableForEntry() && FrontLeftDoorPanel && FrontLeftDoorPanel->GetStaticMesh()
-		&& FrontLeftDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::FrontLeftDoor)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::CanRemoveFrontRightDoor() const
-{
-	return IsAvailableForEntry() && FrontRightDoorPanel && FrontRightDoorPanel->GetStaticMesh()
-		&& FrontRightDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::FrontRightDoor)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::CanRemoveRearLeftDoor() const
-{
-	return IsAvailableForEntry() && RearLeftDoorPanel && RearLeftDoorPanel->GetStaticMesh()
-		&& RearLeftDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearLeftDoor)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::CanRemoveRearRightDoor() const
-{
-	return IsAvailableForEntry() && RearRightDoorPanel && RearRightDoorPanel->GetStaticMesh()
-		&& RearRightDoorPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearRightDoor)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::CanRemoveRearHatch() const
-{
-	return IsAvailableForEntry() && RearHatchPanel && RearHatchPanel->GetStaticMesh()
-		&& RearHatchPanel->GetAttachParent() == FindVehicleMount(ERoadsideVehicleMountType::RearHatch)
-		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
-}
-
-bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const
-{
-	if (!Panel || !Panel->GetStaticMesh())
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	if (!Part || !IsParkedAndUnoccupied())
 	{
 		return false;
 	}
-	// Trace the panel directly because the chassis collision overlaps its surface.
+	const UStaticMeshComponent* Component = this->*Part->Component;
+	const USceneComponent* Parent = GetPartParent(*Part);
+	return Component && Component->GetStaticMesh() && Parent
+		&& Component->GetAttachParent() == Parent && Component->GetAttachSocketName() == Part->WheelBone;
+}
+
+bool ARoadsideHatchback::CanReattachPart(ERoadsideVehicleMountType PartType) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	if (!Part || !IsParkedAndUnoccupied())
+	{
+		return false;
+	}
+	const UStaticMeshComponent* Component = this->*Part->Component;
+	const USceneComponent* Parent = GetPartParent(*Part);
+	// Panels have no bone, so their socket location is the mount itself.
+	return Component && Component->GetStaticMesh() && Parent
+		&& !Component->GetAttachParent() && Component->IsSimulatingPhysics()
+		&& (Part->WheelBone.IsNone() || Parent->DoesSocketExist(Part->WheelBone))
+		&& FVector::DistSquared(Component->GetComponentLocation(), Parent->GetSocketLocation(Part->WheelBone)) <= FMath::Square(300.0f);
+}
+
+bool ARoadsideHatchback::IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const
+{
+	if (!Component || !Component->GetStaticMesh())
+	{
+		return false;
+	}
+	// Trace the part directly because the chassis collision overlaps its surface.
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(PanelInteraction), false, Observer);
-	FHitResult PanelHit;
-	if (!Panel->LineTraceComponent(PanelHit, Start, End, Params))
+	FHitResult PartHit;
+	if (!Component->LineTraceComponent(PartHit, Start, End, Params))
 	{
 		return false;
 	}
-	OutDistance = PanelHit.Distance;
+	OutDistance = PartHit.Distance;
 	Params.AddIgnoredActor(this);
 	FHitResult Obstruction;
-	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PanelHit.ImpactPoint, ECC_Visibility, Params);
+	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PartHit.ImpactPoint, ECC_Visibility, Params);
 }
 
 ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const
 {
-	struct FPartCandidate
-	{
-		ERoadsideVehicleMountType Type;
-		UStaticMeshComponent* Part;
-		bool bCanInteract;
-	};
-	const FPartCandidate Candidates[] = {
-		{ ERoadsideVehicleMountType::Bonnet, BonnetPanel, CanRemoveBonnet() || CanReattachBonnet() },
-		{ ERoadsideVehicleMountType::FrontLeftDoor, FrontLeftDoorPanel, CanRemoveFrontLeftDoor() || CanReattachFrontLeftDoor() },
-		{ ERoadsideVehicleMountType::FrontRightDoor, FrontRightDoorPanel, CanRemoveFrontRightDoor() || CanReattachFrontRightDoor() },
-		{ ERoadsideVehicleMountType::RearLeftDoor, RearLeftDoorPanel, CanRemoveRearLeftDoor() || CanReattachRearLeftDoor() },
-		{ ERoadsideVehicleMountType::RearRightDoor, RearRightDoorPanel, CanRemoveRearRightDoor() || CanReattachRearRightDoor() },
-		{ ERoadsideVehicleMountType::RearHatch, RearHatchPanel, CanRemoveRearHatch() || CanReattachRearHatch() },
-		{ ERoadsideVehicleMountType::FrontLeftWheel, GetWheelVisual(0), CanRemoveWheel(0) || CanReattachWheel(0) },
-		{ ERoadsideVehicleMountType::FrontRightWheel, GetWheelVisual(1), CanRemoveWheel(1) || CanReattachWheel(1) },
-		{ ERoadsideVehicleMountType::RearLeftWheel, GetWheelVisual(2), CanRemoveWheel(2) || CanReattachWheel(2) },
-		{ ERoadsideVehicleMountType::RearRightWheel, GetWheelVisual(3), CanRemoveWheel(3) || CanReattachWheel(3) }
-	};
-
 	// The nearest part wins even when it is unavailable, so the player cannot
 	// interact with another part behind it.
 	ERoadsideVehicleMountType NearestType = ERoadsideVehicleMountType::None;
 	float NearestDistance = TNumericLimits<float>::Max();
-	for (const FPartCandidate& Candidate : Candidates)
+	for (const FVehiclePart& Part : GetVehicleParts())
 	{
 		float Distance = 0.0f;
-		if (IsPanelInSight(Candidate.Part, Start, End, Observer, Distance) && Distance < NearestDistance)
+		if (IsPartInSight(this->*Part.Component, Start, End, Observer, Distance) && Distance < NearestDistance)
 		{
 			NearestDistance = Distance;
-			NearestType = Candidate.bCanInteract ? Candidate.Type : ERoadsideVehicleMountType::None;
+			NearestType = Part.Type;
 		}
 	}
-	return NearestType;
+	return CanRemovePart(NearestType) || CanReattachPart(NearestType) ? NearestType : ERoadsideVehicleMountType::None;
 }
 
-void ARoadsideHatchback::DetachPanel(UStaticMeshComponent* Panel, float MassKg)
+void ARoadsideHatchback::DetachPart(UStaticMeshComponent* Component, float MassKg)
 {
 	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
-	Panel->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-	Panel->SetCollisionProfileName(TEXT("PhysicsActor"));
+	Component->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	Component->SetCollisionProfileName(TEXT("PhysicsActor"));
 	// Installed panels ignore most channels. Restore blocking explicitly before
 	// enabling simulation so detached panels can contact the ground.
-	Panel->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	Panel->SetCollisionObjectType(ECC_PhysicsBody);
-	Panel->SetCollisionResponseToAllChannels(ECR_Block);
+	Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Component->SetCollisionObjectType(ECC_PhysicsBody);
+	Component->SetCollisionResponseToAllChannels(ECR_Block);
 	// Avoid overlapping the chassis as the panel starts falling.
-	Panel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+	Component->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
 	// Prevent thin panels from tunnelling through the road as they fall.
-	Panel->SetUseCCD(true);
-	Panel->SetSimulatePhysics(true);
-	Panel->WakeAllRigidBodies();
-	Panel->SetMassOverrideInKg(NAME_None, MassKg, true);
-	Panel->SetPhysicsLinearVelocity(Velocity);
+	Component->SetUseCCD(true);
+	Component->SetSimulatePhysics(true);
+	Component->WakeAllRigidBodies();
+	Component->SetMassOverrideInKg(NAME_None, MassKg, true);
+	Component->SetPhysicsLinearVelocity(Velocity);
 }
 
-bool ARoadsideHatchback::RemoveBonnet()
+UChaosVehicleWheel* ARoadsideHatchback::FindChaosWheel(int32 WheelIndex) const
 {
-	if (!HasAuthority() || !CanRemoveBonnet())
-	{
-		return false;
-	}
-	DetachPanel(BonnetPanel, 18.0f);
-	return true;
+	const UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	return Movement && Movement->Wheels.IsValidIndex(WheelIndex) ? Movement->Wheels[WheelIndex] : nullptr;
 }
 
-bool ARoadsideHatchback::RemoveFrontLeftDoor()
+void ARoadsideHatchback::SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled)
 {
-	if (!HasAuthority() || !CanRemoveFrontLeftDoor())
-	{
-		return false;
-	}
-	DetachPanel(FrontLeftDoorPanel, 30.0f);
-	return true;
+	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	// These setters only change the running physics copy, so the wheel object
+	// still holds the configured values to restore.
+	const UChaosVehicleWheel* Wheel = FindChaosWheel(WheelIndex);
+	check(Wheel);
+	Movement->SetWheelRadius(WheelIndex, bInstalled ? Wheel->WheelRadius : 1.0f);
+	Movement->SetWheelFrictionMultiplier(WheelIndex, bInstalled ? Wheel->FrictionForceMultiplier : 0.0f);
+	Movement->SetAffectedByEngine(WheelIndex, bInstalled && Wheel->bAffectedByEngine);
+	Movement->SetAffectedBySteering(WheelIndex, bInstalled && Wheel->bAffectedBySteering);
+	Movement->SetAffectedByBrake(WheelIndex, bInstalled && Wheel->bAffectedByBrake);
+	Movement->SetAffectedByHandbrake(WheelIndex, bInstalled && Wheel->bAffectedByHandbrake);
 }
 
-bool ARoadsideHatchback::RemoveFrontRightDoor()
-{
-	if (!HasAuthority() || !CanRemoveFrontRightDoor())
-	{
-		return false;
-	}
-	DetachPanel(FrontRightDoorPanel, 30.0f);
-	return true;
-}
-
-bool ARoadsideHatchback::RemoveRearLeftDoor()
-{
-	if (!HasAuthority() || !CanRemoveRearLeftDoor())
-	{
-		return false;
-	}
-	DetachPanel(RearLeftDoorPanel, 30.0f);
-	return true;
-}
-
-bool ARoadsideHatchback::RemoveRearRightDoor()
-{
-	if (!HasAuthority() || !CanRemoveRearRightDoor())
-	{
-		return false;
-	}
-	DetachPanel(RearRightDoorPanel, 30.0f);
-	return true;
-}
-
-bool ARoadsideHatchback::RemoveRearHatch()
-{
-	if (!HasAuthority() || !CanRemoveRearHatch())
-	{
-		return false;
-	}
-	DetachPanel(RearHatchPanel, 40.0f);
-	return true;
-}
-
-bool ARoadsideHatchback::RemoveFrontLeftWheel()
-{
-	return RemoveWheel(0);
-}
-
-bool ARoadsideHatchback::ReattachFrontLeftWheel()
-{
-	return ReattachWheel(0);
-}
-
-bool ARoadsideHatchback::RemoveFrontRightWheel() { return RemoveWheel(1); }
-bool ARoadsideHatchback::ReattachFrontRightWheel() { return ReattachWheel(1); }
-bool ARoadsideHatchback::RemoveRearLeftWheel() { return RemoveWheel(2); }
-bool ARoadsideHatchback::ReattachRearLeftWheel() { return ReattachWheel(2); }
-bool ARoadsideHatchback::RemoveRearRightWheel() { return RemoveWheel(3); }
-bool ARoadsideHatchback::ReattachRearRightWheel() { return ReattachWheel(3); }
-
-bool ARoadsideHatchback::RemoveWheel(int32 WheelIndex)
-{
-	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-	if (!HasAuthority() || !CanRemoveWheel(WheelIndex) || !Movement
-		|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
-	{
-		return false;
-	}
-	Movement->SetWheelRadius(WheelIndex, 1.0f);
-	Movement->SetWheelFrictionMultiplier(WheelIndex, 0.0f);
-	Movement->SetAffectedByEngine(WheelIndex, false);
-	Movement->SetAffectedBySteering(WheelIndex, false);
-	Movement->SetAffectedByBrake(WheelIndex, false);
-	Movement->SetAffectedByHandbrake(WheelIndex, false);
-	DetachPanel(GetWheelVisual(WheelIndex), 18.0f);
-	return true;
-}
-
-bool ARoadsideHatchback::ReattachWheel(int32 WheelIndex)
-{
-	UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-	UStaticMeshComponent* Visual = GetWheelVisual(WheelIndex);
-	if (!HasAuthority() || !CanReattachWheel(WheelIndex) || !Movement
-		|| !Movement->Wheels.IsValidIndex(WheelIndex) || !Movement->Wheels[WheelIndex])
-	{
-		return false;
-	}
-	UChaosVehicleWheel* Wheel = Movement->Wheels[WheelIndex];
-	Visual->SetSimulatePhysics(false);
-	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (!Visual->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, GetWheelBoneName(WheelIndex)))
-	{
-		Visual->SetCollisionProfileName(TEXT("PhysicsActor"));
-		Visual->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		Visual->SetSimulatePhysics(true);
-		return false;
-	}
-	Visual->SetRelativeTransform(FTransform::Identity);
-	SetPanelInstalledCollision(Visual);
-	Movement->SetWheelRadius(WheelIndex, Wheel->WheelRadius);
-	Movement->SetWheelFrictionMultiplier(WheelIndex, Wheel->FrictionForceMultiplier);
-	Movement->SetAffectedByEngine(WheelIndex, Wheel->bAffectedByEngine);
-	Movement->SetAffectedBySteering(WheelIndex, Wheel->bAffectedBySteering);
-	Movement->SetAffectedByBrake(WheelIndex, Wheel->bAffectedByBrake);
-	Movement->SetAffectedByHandbrake(WheelIndex, Wheel->bAffectedByHandbrake);
-	return true;
-}
-
-void ARoadsideHatchback::SetPanelInstalledCollision(UStaticMeshComponent* Panel)
+void ARoadsideHatchback::SetPartInstalledCollision(UStaticMeshComponent* Component)
 {
 	// Query only while installed so the chassis keeps its existing physics.
-	Panel->SetCollisionResponseToAllChannels(ECR_Ignore);
-	Panel->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	Panel->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Component->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Component->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
-bool ARoadsideHatchback::ReattachBonnet()
+bool ARoadsideHatchback::RemovePart(ERoadsideVehicleMountType PartType)
 {
-	return HasAuthority() && CanReattachBonnet() && ReattachPanel(BonnetPanel, ERoadsideVehicleMountType::Bonnet);
-}
-
-bool ARoadsideHatchback::ReattachFrontLeftDoor()
-{
-	return HasAuthority() && CanReattachFrontLeftDoor() && ReattachPanel(FrontLeftDoorPanel, ERoadsideVehicleMountType::FrontLeftDoor);
-}
-
-bool ARoadsideHatchback::ReattachFrontRightDoor()
-{
-	return HasAuthority() && CanReattachFrontRightDoor() && ReattachPanel(FrontRightDoorPanel, ERoadsideVehicleMountType::FrontRightDoor);
-}
-
-bool ARoadsideHatchback::ReattachRearLeftDoor()
-{
-	return HasAuthority() && CanReattachRearLeftDoor() && ReattachPanel(RearLeftDoorPanel, ERoadsideVehicleMountType::RearLeftDoor);
-}
-
-bool ARoadsideHatchback::ReattachRearRightDoor()
-{
-	return HasAuthority() && CanReattachRearRightDoor() && ReattachPanel(RearRightDoorPanel, ERoadsideVehicleMountType::RearRightDoor);
-}
-
-bool ARoadsideHatchback::ReattachRearHatch()
-{
-	return HasAuthority() && CanReattachRearHatch() && ReattachPanel(RearHatchPanel, ERoadsideVehicleMountType::RearHatch);
-}
-
-bool ARoadsideHatchback::ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type)
-{
-	URoadsideVehicleMountComponent* Mount = FindVehicleMount(Type);
-	if (!Panel || !Mount)
+	if (!HasAuthority() || !CanRemovePart(PartType))
 	{
 		return false;
 	}
-	Panel->SetSimulatePhysics(false);
-	Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (!Panel->AttachToComponent(Mount, FAttachmentTransformRules::SnapToTargetNotIncludingScale))
+	const FVehiclePart& Part = *FindVehiclePart(PartType);
+	if (Part.WheelIndex != INDEX_NONE)
 	{
-		Panel->SetCollisionProfileName(TEXT("PhysicsActor"));
-		Panel->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
-		Panel->SetSimulatePhysics(true);
+		if (!FindChaosWheel(Part.WheelIndex))
+		{
+			return false;
+		}
+		SetChaosWheelInstalled(Part.WheelIndex, false);
+	}
+	DetachPart(this->*Part.Component, Part.MassKg);
+	return true;
+}
+
+bool ARoadsideHatchback::ReattachPart(ERoadsideVehicleMountType PartType)
+{
+	if (!HasAuthority() || !CanReattachPart(PartType))
+	{
 		return false;
 	}
-	Panel->SetRelativeTransform(FTransform::Identity);
-	SetPanelInstalledCollision(Panel);
+	const FVehiclePart& Part = *FindVehiclePart(PartType);
+	const bool bIsWheel = Part.WheelIndex != INDEX_NONE;
+	if (bIsWheel && !FindChaosWheel(Part.WheelIndex))
+	{
+		return false;
+	}
+	UStaticMeshComponent* Component = this->*Part.Component;
+	Component->SetSimulatePhysics(false);
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (!Component->AttachToComponent(GetPartParent(Part), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Part.WheelBone))
+	{
+		Component->SetCollisionProfileName(TEXT("PhysicsActor"));
+		Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Component->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+		Component->SetSimulatePhysics(true);
+		return false;
+	}
+	Component->SetRelativeTransform(FTransform::Identity);
+	SetPartInstalledCollision(Component);
+	if (bIsWheel)
+	{
+		SetChaosWheelInstalled(Part.WheelIndex, true);
+	}
 	return true;
 }
 

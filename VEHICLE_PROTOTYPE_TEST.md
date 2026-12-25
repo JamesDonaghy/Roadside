@@ -370,6 +370,13 @@ The editor import and `inspect_hatchback_wheels.py` check passed for both Bluepr
 
 To adjust the hold time, open the first-person character Blueprint and change **Vehicle Part Remove Hold Time** under **Input > Vehicle**.
 
+## Check all parts after the shared part code change
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+2. Aim at each door, the bonnet, the rear hatch and each wheel. Check the prompt names the right part.
+3. Hold **E** to remove each part, then tap **E** to reattach it. It should return to its original position.
+4. Remove one front wheel, enter and try to drive slowly. Exit, reattach it and check driving, steering and braking return to normal. Repeat with a rear wheel.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

@@ -7,6 +7,7 @@
 #include "RoadsideHatchback.generated.h"
 
 class UCameraComponent;
+class UChaosVehicleWheel;
 class ARoadsideCharacter;
 class UInputAction;
 class UInputMappingContext;
@@ -28,97 +29,28 @@ public:
 	void EnterVehicle(ARoadsideCharacter* Character);
 	bool IsAvailableForEntry() const { return !GetController() && !Driver.IsValid(); }
 
-	/** Whether the parked vehicle has a bonnet that can be removed. */
-	bool CanRemoveBonnet() const;
-	bool CanReattachBonnet() const;
-	bool CanRemoveFrontLeftDoor() const;
-	bool CanReattachFrontLeftDoor() const;
-	bool CanRemoveFrontRightDoor() const;
-	bool CanReattachFrontRightDoor() const;
-	bool CanRemoveRearLeftDoor() const;
-	bool CanReattachRearLeftDoor() const;
-	bool CanRemoveRearRightDoor() const;
-	bool CanReattachRearRightDoor() const;
-	bool CanRemoveRearHatch() const;
-	bool CanReattachRearHatch() const;
-	bool CanRemoveFrontLeftWheel() const;
-	bool CanReattachFrontLeftWheel() const;
-	bool CanRemoveFrontRightWheel() const;
-	bool CanReattachFrontRightWheel() const;
-	bool CanRemoveRearLeftWheel() const;
-	bool CanReattachRearLeftWheel() const;
-	bool CanRemoveRearRightWheel() const;
-	bool CanReattachRearRightWheel() const;
+	/** Whether this part is fitted and the vehicle is parked and unoccupied. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	bool CanRemovePart(ERoadsideVehicleMountType PartType) const;
+
+	/** Whether this part is loose near its place on the parked, unoccupied vehicle. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	bool CanReattachPart(ERoadsideVehicleMountType PartType) const;
+
+	/** Detaches a fitted part in world space and enables its physics. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
+	bool RemovePart(ERoadsideVehicleMountType PartType);
+
+	/** Snaps a nearby loose part back into its place on the vehicle. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
+	bool ReattachPart(ERoadsideVehicleMountType PartType);
+
+	/** Name of the part for use in prompts, such as "front left door". */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	static FText GetPartDisplayName(ERoadsideVehicleMountType PartType);
+
 	/** Returns the closest part along the view line, or None if that part is unavailable. */
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
-
-	/** Detaches the bonnet in world space and enables its physics. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveBonnet();
-
-	/** Snaps a nearby loose bonnet back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachBonnet();
-
-	/** Detaches the front left door of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveFrontLeftDoor();
-
-	/** Snaps the nearby front left door back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachFrontLeftDoor();
-
-	/** Detaches the front right door of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveFrontRightDoor();
-
-	/** Snaps the nearby front right door back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachFrontRightDoor();
-
-	/** Detaches the rear left door of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveRearLeftDoor();
-
-	/** Snaps the nearby rear left door back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachRearLeftDoor();
-
-	/** Detaches the rear right door of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveRearRightDoor();
-
-	/** Snaps the nearby rear right door back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachRearRightDoor();
-
-	/** Detaches the rear hatch of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool RemoveRearHatch();
-
-	/** Snaps the nearby rear hatch back onto its original mount. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Panels")
-	bool ReattachRearHatch();
-
-	/** Detaches the front left wheel of a parked vehicle. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool RemoveFrontLeftWheel();
-
-	/** Snaps a nearby front left wheel back onto its Chaos wheel bone. */
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool ReattachFrontLeftWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool RemoveFrontRightWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool ReattachFrontRightWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool RemoveRearLeftWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool ReattachRearLeftWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool RemoveRearRightWheel();
-	UFUNCTION(BlueprintCallable, Category="Vehicle|Wheels")
-	bool ReattachRearRightWheel();
 
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
@@ -205,17 +137,19 @@ protected:
 	TObjectPtr<UInputMappingContext> VehicleInteractContext;
 
 private:
-	void SetPanelInstalledCollision(UStaticMeshComponent* Panel);
-	bool IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
-	void DetachPanel(UStaticMeshComponent* Panel, float MassKg);
-	bool CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const;
-	bool ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type);
-	UStaticMeshComponent* GetWheelVisual(int32 WheelIndex) const;
-	FName GetWheelBoneName(int32 WheelIndex) const;
-	bool CanRemoveWheel(int32 WheelIndex) const;
-	bool CanReattachWheel(int32 WheelIndex) const;
-	bool RemoveWheel(int32 WheelIndex);
-	bool ReattachWheel(int32 WheelIndex);
+	/** Settings for one removable part. Defined with the part list in the source file. */
+	struct FVehiclePart;
+	static TConstArrayView<FVehiclePart> GetVehicleParts();
+	static const FVehiclePart* FindVehiclePart(ERoadsideVehicleMountType PartType);
+	/** The chassis mesh for wheels, or the matching mount for body panels. */
+	USceneComponent* GetPartParent(const FVehiclePart& Part) const;
+	bool IsParkedAndUnoccupied() const;
+	bool IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
+	void SetPartInstalledCollision(UStaticMeshComponent* Component);
+	void DetachPart(UStaticMeshComponent* Component, float MassKg);
+	UChaosVehicleWheel* FindChaosWheel(int32 WheelIndex) const;
+	/** Disables a missing wheel in Chaos, or restores its configured values. */
+	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
 	void SteeringInput(const FInputActionValue& Value);

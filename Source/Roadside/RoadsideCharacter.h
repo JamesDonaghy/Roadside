@@ -105,8 +105,6 @@ private:
 	void HoldVehicleInteract();
 	void ReleaseVehicleInteract();
 	void ResetVehicleInteract();
-	/** Reattaches the part if it is loose, otherwise removes it. */
-	void ToggleVehiclePart(ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType);
 	ARoadsideHatchback* FindNearbyVehicle() const;
 	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const;
 	void UpdateVehiclePrompt();

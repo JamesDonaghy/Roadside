@@ -117,7 +117,9 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - Part interaction now targets the closest part along the view line. It previously returned the first match in a fixed order, so aiming at a right door could select the left door behind it. The closest part also hides parts behind it when it is unavailable. The car body still does not block targeting because its single collision box overlaps the panels, so a loose part behind the car may be targetable through it. The editor build passed, and a geometric check using the measured part bounds found no far-side selections. The user confirmed targeting works.
 
-- Interact now separates a tap from a hold. Holding E for 0.5 seconds on a fitted part removes it, and a shorter press enters the vehicle on release. Loose parts reattach on press. Looking away from the part during a press cancels it. This replaces the earlier single press to remove described above. The hold time is `VehiclePartRemoveHoldTime` on `ARoadsideCharacter`. The editor build passed. Play in Editor testing remains pending.
+- Interact now separates a tap from a hold. Holding E for 0.5 seconds on a fitted part removes it, and a shorter press enters the vehicle on release. Loose parts reattach on press. Looking away from the part during a press cancels it. This replaces the earlier single press to remove described above. The hold time is `VehiclePartRemoveHoldTime` on `ARoadsideCharacter`. The user confirmed tap and hold works.
+
+- Removable parts now share `CanRemovePart`, `RemovePart`, `CanReattachPart` and `ReattachPart` on `ARoadsideHatchback`, replacing separate functions for each part. Component names, display names, masses and wheel bones are in one list, `GetVehicleParts()`. A new body part needs a type, a component property, a mount and one list entry. Behaviour is intended to be unchanged. The editor build passed and headless results for the three placed cars matched the previous build. A simulated session in `Lvl_VehicleTest` removed and refitted all ten parts twice. Driving and the on-screen prompts still need a Play in Editor check.
 
 ## Current verification
 
