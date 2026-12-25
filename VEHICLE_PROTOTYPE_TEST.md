@@ -476,6 +476,14 @@ A car without a changed value should show 80%.
 4. Remove the dead battery, carry it away and put it down. Fit the spare. The prompt should then show **battery (60%)** and the car should drive.
 5. Optional: stop, drag a second `BP_RoadsideHatchback` into the level and play again. Move a battery from one car to the other. Its percentage should go with it.
 
+## Check the other spare parts
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. From `/Game/Vehicle/Prototype`, drag `BP_SpareAirFilter`, `BP_SpareRadiator`, `BP_SpareEngine` and `BP_SpareFuelTank` onto the road near the car, spaced apart and just above the ground. Set each **Condition** to 100, and the tank's **Fuel Litres** to 10. Do not save the map.
+2. Press **Play** and remove the bonnet. Replace the air filter, radiator and engine with the spares. Each should show 100% once fitted, and the car should feel slightly stronger.
+3. Remove the rear hatch and the fuel tank. Get in: the prompt should show **No fuel tank** and the car should not drive.
+4. Fit the spare tank. The prompt should show **fuel tank (100%, 10 L)** and the car should drive.
+5. Stop. On the car, set **Fuel Tank Condition** to 0 and **Maximum Fuel Leak Per Minute** to 60. Play, remove the hatch and tank, and watch the loose tank's prompt. The litres should fall by about one each second, on the ground and while carried.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

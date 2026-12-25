@@ -72,8 +72,8 @@ public:
 	/** Name of the fitted part that must come off before one of this type can be fitted, or empty. */
 	FText GetBlockingPartName(ERoadsideVehicleMountType PartType) const;
 
-	/** Name with condition for any part of this type, such as "battery (80%)". */
-	static FText FormatPartName(ERoadsideVehicleMountType PartType, float Condition);
+	/** Name with condition for any part of this type, such as "battery (80%)". Only fuel tanks show the fuel. */
+	static FText FormatPartName(ERoadsideVehicleMountType PartType, float Condition, float Fuel);
 	static float GetPartMass(ERoadsideVehicleMountType PartType);
 
 	/** Name for use in prompts, with the condition if the part has one, such as "battery (80%)". */
@@ -100,7 +100,7 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool CanEngineRun() const;
 
-	/** Litres per minute currently leaking from the fuel tank. */
+	/** Litres per minute currently leaking from the fitted fuel tank. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	float GetFuelLeakPerMinute() const;
 
@@ -181,7 +181,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> AirFilterPart;
 
-	/** Air filter condition from 0 (clogged) to 100 (clean). Kept while the filter is removed. */
+	/** Air filter condition from 0 (clogged) to 100 (clean). Goes with the filter when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float AirFilterCondition = 80.0f;
 
@@ -197,7 +197,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> RadiatorPart;
 
-	/** Radiator condition from 0 (no cooling) to 100 (new). Kept while the radiator is removed. */
+	/** Radiator condition from 0 (no cooling) to 100 (new). Goes with the radiator when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float RadiatorCondition = 80.0f;
 
@@ -217,11 +217,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> FuelTankPart;
 
-	/** Fuel tank condition from 0 (badly holed) to 100 (new). Kept while the tank is removed. */
+	/** Fuel tank condition from 0 (badly holed) to 100 (new). Goes with the tank when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float FuelTankCondition = 80.0f;
 
-	/** Fuel in the tank, in litres. Stays in the tank while it is removed. */
+	/** Fuel in the tank, in litres. Goes with the tank when it is removed, leaving none in the car. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="40"))
 	float FuelLitres = 30.0f;
 
@@ -241,7 +241,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> EnginePart;
 
-	/** Engine condition from 0 (worn out) to 100 (new). Kept while the engine is removed. */
+	/** Engine condition from 0 (worn out) to 100 (new). Goes with the engine when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float EngineCondition = 80.0f;
 

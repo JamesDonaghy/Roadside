@@ -24,11 +24,23 @@ public:
 	/** Sets what this part is. Call before it finishes spawning. */
 	void InitializePart(ERoadsideVehicleMountType InType, UStaticMesh* InMesh, float InCondition);
 
+	/** Sets a fuel tank's contents and how it leaks. Call before it finishes spawning. */
+	void InitializeFuel(float InLitres, float InLeakCondition, float InMaximumLeakPerMinute);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	ERoadsideVehicleMountType GetPartType() const { return PartType; }
 
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	float GetCondition() const { return Condition; }
+
+	/** Litres in this part. Only fuel tanks use it. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	float GetFuelLitres() const { return FuelLitres; }
+
+	/** Litres lost per minute by a tank in this state, whether or not it is fitted to a vehicle. */
+	static float CalculateFuelLeak(float Litres, float TankCondition, float LeakCondition, float MaximumLeakPerMinute);
 
 	/** Name for use in prompts, such as "battery (80%)". */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
@@ -57,13 +69,25 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Part")
 	TObjectPtr<UStaticMeshComponent> PartMesh;
 
-	/** Only batteries are interchangeable so far. */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Part")
+	/** Which place on a vehicle this fits. Only parts under the bonnet and the fuel tank are interchangeable so far. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vehicle Part")
 	ERoadsideVehicleMountType PartType = ERoadsideVehicleMountType::Battery;
 
-	/** Condition from 0 (dead) to 100 (new). */
+	/** Condition from 0 (worn out) to 100 (new). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float Condition = 80.0f;
+
+	/** Fuel in the tank, in litres. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="40", EditCondition="PartType == ERoadsideVehicleMountType::FuelTank", EditConditionHides))
+	float FuelLitres = 30.0f;
+
+	/** The tank leaks below this condition. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="100", Units="Percent", EditCondition="PartType == ERoadsideVehicleMountType::FuelTank", EditConditionHides))
+	float FuelLeakCondition = 50.0f;
+
+	/** Litres lost per minute from a tank at 0% condition. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", EditCondition="PartType == ERoadsideVehicleMountType::FuelTank", EditConditionHides))
+	float MaximumFuelLeakPerMinute = 5.0f;
 
 private:
 	/** Where a carried part sits relative to its carrier: low enough to see over, longest side across. */

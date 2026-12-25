@@ -8,7 +8,9 @@
 
 ARoadsideVehiclePart::ARoadsideVehiclePart()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	// Only a loose fuel tank needs to tick, to leak.
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	PartMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PartMesh"));
 	PartMesh->SetMobility(EComponentMobility::Movable);
 	SetRootComponent(PartMesh);
@@ -21,9 +23,36 @@ void ARoadsideVehiclePart::InitializePart(ERoadsideVehicleMountType InType, USta
 	Condition = FMath::Clamp(InCondition, 0.0f, 100.0f);
 }
 
+void ARoadsideVehiclePart::InitializeFuel(float InLitres, float InLeakCondition, float InMaximumLeakPerMinute)
+{
+	FuelLitres = InLitres;
+	FuelLeakCondition = InLeakCondition;
+	MaximumFuelLeakPerMinute = InMaximumLeakPerMinute;
+}
+
+float ARoadsideVehiclePart::CalculateFuelLeak(float Litres, float TankCondition, float LeakCondition, float MaximumLeakPerMinute)
+{
+	if (Litres <= 0.0f || TankCondition >= LeakCondition)
+	{
+		return 0.0f;
+	}
+	return MaximumLeakPerMinute * (1.0f - TankCondition / LeakCondition);
+}
+
+void ARoadsideVehiclePart::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (HasAuthority())
+	{
+		const float Leak = CalculateFuelLeak(FuelLitres, Condition, FuelLeakCondition, MaximumFuelLeakPerMinute);
+		FuelLitres = FMath::Max(FuelLitres - Leak * DeltaSeconds / 60.0f, 0.0f);
+	}
+}
+
 void ARoadsideVehiclePart::BeginPlay()
 {
 	Super::BeginPlay();
+	SetActorTickEnabled(PartType == ERoadsideVehicleMountType::FuelTank);
 	if (PartMesh->GetStaticMesh())
 	{
 		DropMesh(PartMesh, ARoadsideHatchback::GetPartMass(PartType), FVector::ZeroVector);
@@ -32,7 +61,7 @@ void ARoadsideVehiclePart::BeginPlay()
 
 FText ARoadsideVehiclePart::GetPartDisplayName() const
 {
-	return ARoadsideHatchback::FormatPartName(PartType, Condition);
+	return ARoadsideHatchback::FormatPartName(PartType, Condition, FuelLitres);
 }
 
 bool ARoadsideVehiclePart::CanPickUp() const

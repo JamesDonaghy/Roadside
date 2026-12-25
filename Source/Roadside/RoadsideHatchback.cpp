@@ -56,10 +56,10 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
 		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
 		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition, true },
-		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition },
-		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition },
-		{ EType::FuelTank, &ARoadsideHatchback::FuelTankPart, TEXT("FuelTankPart"), NSLOCTEXT("RoadsideVehicle", "FuelTankName", "fuel tank"), 12.0f, INDEX_NONE, NAME_None, EType::RearHatch, true, &ARoadsideHatchback::FuelTankCondition },
-		{ EType::Engine, &ARoadsideHatchback::EnginePart, TEXT("EnginePart"), NSLOCTEXT("RoadsideVehicle", "EngineName", "engine"), 90.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::EngineCondition }
+		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition, true },
+		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition, true },
+		{ EType::FuelTank, &ARoadsideHatchback::FuelTankPart, TEXT("FuelTankPart"), NSLOCTEXT("RoadsideVehicle", "FuelTankName", "fuel tank"), 12.0f, INDEX_NONE, NAME_None, EType::RearHatch, true, &ARoadsideHatchback::FuelTankCondition, true },
+		{ EType::Engine, &ARoadsideHatchback::EnginePart, TEXT("EnginePart"), NSLOCTEXT("RoadsideVehicle", "EngineName", "engine"), 90.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::EngineCondition, true }
 	};
 	return Parts;
 }
@@ -240,20 +240,24 @@ FText ARoadsideHatchback::GetPartDisplayName(ERoadsideVehicleMountType PartType)
 	{
 		return Part->DisplayName;
 	}
+	return FormatPartName(PartType, Condition, FuelLitres);
+}
+
+FText ARoadsideHatchback::FormatPartName(ERoadsideVehicleMountType PartType, float Condition, float Fuel)
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	if (!Part)
+	{
+		return FText::GetEmpty();
+	}
+	// Round up so that only a completely dead part shows 0%.
+	const FText ConditionText = FText::AsNumber(FMath::CeilToInt(Condition));
 	if (PartType == ERoadsideVehicleMountType::FuelTank)
 	{
 		return FText::Format(NSLOCTEXT("RoadsideVehicle", "FuelTankWithFuel", "{0} ({1}%, {2} L)"),
-			Part->DisplayName, FText::AsNumber(FMath::CeilToInt(Condition)), FText::AsNumber(FMath::CeilToInt(FuelLitres)));
+			Part->DisplayName, ConditionText, FText::AsNumber(FMath::CeilToInt(Fuel)));
 	}
-	return FormatPartName(PartType, Condition);
-}
-
-FText ARoadsideHatchback::FormatPartName(ERoadsideVehicleMountType PartType, float Condition)
-{
-	const FVehiclePart* Part = FindVehiclePart(PartType);
-	// Round up so that only a completely dead part shows 0%.
-	return Part ? FText::Format(NSLOCTEXT("RoadsideVehicle", "PartWithCondition", "{0} ({1}%)"),
-		Part->DisplayName, FText::AsNumber(FMath::CeilToInt(Condition))) : FText::GetEmpty();
+	return FText::Format(NSLOCTEXT("RoadsideVehicle", "PartWithCondition", "{0} ({1}%)"), Part->DisplayName, ConditionText);
 }
 
 float ARoadsideHatchback::GetPartMass(ERoadsideVehicleMountType PartType)
@@ -523,6 +527,11 @@ bool ARoadsideHatchback::RemovePart(ERoadsideVehicleMountType PartType)
 		return false;
 	}
 	LoosePart->InitializePart(PartType, Component->GetStaticMesh(), this->*Part.Condition);
+	if (PartType == ERoadsideVehicleMountType::FuelTank)
+	{
+		LoosePart->InitializeFuel(FuelLitres, FuelLeakCondition, MaximumFuelLeakPerMinute);
+		FuelLitres = 0.0f;
+	}
 	LoosePart->FinishSpawning(SpawnTransform);
 	ARoadsideVehiclePart::DropMesh(LoosePart->GetPartMesh(), Part.MassKg, Velocity);
 	Component->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
@@ -563,6 +572,10 @@ bool ARoadsideHatchback::FitPart(ARoadsideVehiclePart* LoosePart)
 	Component->SetStaticMesh(LoosePart->GetPartMesh()->GetStaticMesh());
 	SetPartInstalledCollision(Component);
 	this->*Part.Condition = LoosePart->GetCondition();
+	if (Part.Type == ERoadsideVehicleMountType::FuelTank)
+	{
+		FuelLitres = LoosePart->GetFuelLitres();
+	}
 	LoosePart->Destroy();
 	return true;
 }
@@ -680,18 +693,16 @@ bool ARoadsideHatchback::CanEngineRun() const
 
 float ARoadsideHatchback::GetFuelLeakPerMinute() const
 {
-	if (FuelLitres <= 0.0f || FuelTankCondition >= FuelLeakCondition)
-	{
-		return 0.0f;
-	}
-	return MaximumFuelLeakPerMinute * (1.0f - FuelTankCondition / FuelLeakCondition);
+	// A removed tank leaks on its own.
+	return IsPartFitted(ERoadsideVehicleMountType::FuelTank)
+		? ARoadsideVehiclePart::CalculateFuelLeak(FuelLitres, FuelTankCondition, FuelLeakCondition, MaximumFuelLeakPerMinute) : 0.0f;
 }
 
 void ARoadsideHatchback::UpdateFuel(float DeltaSeconds)
 {
 	if (HasAuthority())
 	{
-		// A damaged tank leaks whether or not it is fitted or the car is in use.
+		// A damaged tank leaks whether or not the car is in use.
 		const float Used = GetController() && CanEngineRun() ? FuelUsePerMinute * GetEngineLoad() : 0.0f;
 		FuelLitres = FMath::Max(FuelLitres - (Used + GetFuelLeakPerMinute()) * DeltaSeconds / 60.0f, 0.0f);
 	}
