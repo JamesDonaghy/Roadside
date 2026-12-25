@@ -129,6 +129,8 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The car now needs a fitted battery with more than 0% condition to drive. Without it, the throttle does nothing and the brake input only brakes, because Chaos would otherwise use it for reverse at a standstill. Steering, entering and exiting still work, and losing power while driving lets the car coast. The driver prompt shows "No battery" or "Battery dead". Any charge above 0% drives normally; weak starting is left for the Stage 6 ignition work. The editor build passed. An automated Play in Editor session with a possessed player and injected input covered driving, braking, reversing, steering and the prompts. A hands-on check remains pending.
 
+- The battery now loses condition while someone is in the car, at `BatteryDrainPerMinute` (2 by default, so 80% lasts 40 minutes). It does not drain when the car is empty or the battery is removed. There is no way to recharge or replace a battery in play yet, so a dead battery leaves the car unusable for that session. The editor build and an automated Play in Editor session passed. A hands-on check remains pending.
+
 ## Current verification
 
 The all-wheel assets and Blueprint defaults are imported and verified. Follow the four-wheel Play in Editor checks in `VEHICLE_PROTOTYPE_TEST.md` to validate removal, reattachment and driving behavior at all four corners before marking this milestone complete.

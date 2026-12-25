@@ -153,6 +153,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 void ARoadsideHatchback::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	DrainBattery(DeltaSeconds);
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
 	// to the separate visual until a wheel animation graph drives the bone.
@@ -538,6 +539,15 @@ bool ARoadsideHatchback::IsBatteryFitted() const
 bool ARoadsideHatchback::HasBatteryPower() const
 {
 	return IsBatteryFitted() && BatteryCondition > 0.0f;
+}
+
+void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
+{
+	// The car counts as running while someone is in it, until ignition exists.
+	if (HasAuthority() && GetController() && HasBatteryPower())
+	{
+		SetPartCondition(ERoadsideVehicleMountType::Battery, BatteryCondition - BatteryDrainPerMinute * DeltaSeconds / 60.0f);
+	}
 }
 
 void ARoadsideHatchback::UpdateReverseAsBrake()

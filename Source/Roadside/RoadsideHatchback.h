@@ -120,6 +120,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float BatteryCondition = 80.0f;
 
+	/** Battery condition lost per minute while someone is in the car. Zero turns draining off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float BatteryDrainPerMinute = 2.0f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -171,6 +175,7 @@ private:
 	/** Disables a missing wheel in Chaos, or restores its configured values. */
 	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);
 	bool IsBatteryFitted() const;
+	void DrainBattery(float DeltaSeconds);
 	/** Lets the brake input also select reverse only while the car has power. */
 	void UpdateReverseAsBrake();
 	void ThrottleInput(const FInputActionValue& Value);

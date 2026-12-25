@@ -410,6 +410,13 @@ A car without a changed value should show 80%.
 3. Get out, refit the battery and check the car drives and reverses again.
 4. Stop playing. Set **Battery Condition** to 0 on the placed car and press **Play**. Get in and check the prompt shows **Battery dead** and the car will not drive. Do not save the map.
 
+## Check battery drain
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and set **Battery Drain Per Minute** under **Vehicle > Mechanical** to 120, which is 2% per second. Do not save the map.
+2. Press **Play**, remove the bonnet and note the battery percentage. Wait about ten seconds outside the car. It should not change.
+3. Get in for about ten seconds, then get out and check again. It should have dropped by about 20%.
+4. Get back in and drive until the battery dies. The car should lose drive, coast and show **Battery dead**. Braking should still work.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
