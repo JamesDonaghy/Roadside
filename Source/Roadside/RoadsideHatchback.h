@@ -61,6 +61,10 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool HasBatteryPower() const;
 
+	/** Share of full engine power available, from 0 to 1, based on the air filter. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	float GetEnginePowerScale() const;
+
 	/** Returns the closest part along the view line, or None if that part is unavailable. */
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
@@ -124,6 +128,22 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
 	float BatteryDrainPerMinute = 2.0f;
 
+	/** Air filter under the bonnet, attached to AirFilterMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> AirFilterPart;
+
+	/** Air filter condition from 0 (clogged) to 100 (clean). Kept while the filter is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float AirFilterCondition = 80.0f;
+
+	/** Air filter condition lost per minute while driving. Zero turns wear off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float AirFilterWearPerMinute = 1.0f;
+
+	/** Share of engine power left with a clogged or missing air filter. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
+	float MinimumAirFilterPower = 0.6f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -174,8 +194,12 @@ private:
 	UChaosVehicleWheel* FindChaosWheel(int32 WheelIndex) const;
 	/** Disables a missing wheel in Chaos, or restores its configured values. */
 	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);
-	bool IsBatteryFitted() const;
+	bool IsPartFitted(ERoadsideVehicleMountType PartType) const;
 	void DrainBattery(float DeltaSeconds);
+	void WearAirFilter(float DeltaSeconds);
+	/** Passes the current power scale to Chaos when it has changed. */
+	void UpdateEnginePower();
+	float AppliedEnginePowerScale = 1.0f;
 	/** Lets the brake input also select reverse only while the car has power. */
 	void UpdateReverseAsBrake();
 	void ThrottleInput(const FInputActionValue& Value);

@@ -131,6 +131,9 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The battery now loses condition while someone is in the car, at `BatteryDrainPerMinute` (2 by default, so 80% lasts 40 minutes). It does not drain when the car is empty or the battery is removed. There is no way to recharge or replace a battery in play yet, so a dead battery leaves the car unusable for that session. The editor build and an automated Play in Editor session passed. A hands-on check remains pending.
 
+- The air filter is the second mechanical part. It sits beside the battery, needs the bonnet off, and has its own condition, starting at 80%. Engine torque scales from 100% with a clean filter down to `MinimumAirFilterPower` (60%) with a clogged or missing one, in forward and reverse. It wears by `AirFilterWearPerMinute` (1 by default) while someone drives above about 5 km/h. The car starts at 92% power because the filter is not new. `Tools/Vehicle/create_hatchback_air_filter.py` creates the placeholder mesh. Parts set down beside the car now avoid landing on each other. In an automated Play in Editor session, three seconds of full throttle reached 26 km/h with a clean filter and 15 km/h with a clogged one. A hands-on check remains pending.
+- Stage 3 order agreed with the user: air filter, radiator, fuel tank, engine block. Carrying stays in Stage 4, so replacing a part with a spare waits until then.
+
 ## Current verification
 
 The all-wheel assets and Blueprint defaults are imported and verified. Follow the four-wheel Play in Editor checks in `VEHICLE_PROTOTYPE_TEST.md` to validate removal, reattachment and driving behavior at all four corners before marking this milestone complete.

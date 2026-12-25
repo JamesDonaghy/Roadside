@@ -417,6 +417,15 @@ A car without a changed value should show 80%.
 3. Get in for about ten seconds, then get out and check again. It should have dropped by about 20%.
 4. Get back in and drive until the battery dies. The car should lose drive, coast and show **Battery dead**. Braking should still work.
 
+## Check the air filter
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and set **Air Filter Condition** under **Vehicle > Mechanical** to 100. Do not save the map.
+2. Press **Play** and pull away with **W** at full throttle. Note how quickly the car picks up speed.
+3. Get out, remove the bonnet and hold **E** on the flat box beside the battery. The prompt should read **[Hold E] Remove air filter** with its condition.
+4. Drive again. The car should pull away noticeably slower but still drive and reverse.
+5. Refit the filter. Full power should return.
+6. Remove the battery and the air filter together. They should land in separate places, and both should refit.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

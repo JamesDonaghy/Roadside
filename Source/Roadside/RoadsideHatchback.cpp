@@ -51,7 +51,8 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::FrontRightWheel, &ARoadsideHatchback::FrontRightWheelVisual, TEXT("FrontRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontRightWheelName", "front right wheel"), 18.0f, 1, TEXT("wheel_fr") },
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
 		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
-		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition }
+		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition },
+		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition }
 	};
 	return Parts;
 }
@@ -122,8 +123,9 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearRightDoorMount"), ERoadsideVehicleMountType::RearRightDoor, FVector(-90, 75, 110));
 	AddPanelMount(TEXT("BonnetMount"), ERoadsideVehicleMountType::Bonnet, FVector(145, 0, 101));
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
-	// The battery's centre, resting on the flat surface under the bonnet.
+	// Part centres, resting on the flat surface under the bonnet.
 	AddPanelMount(TEXT("BatteryMount"), ERoadsideVehicleMountType::Battery, FVector(150, -40, 83.5));
+	AddPanelMount(TEXT("AirFilterMount"), ERoadsideVehicleMountType::AirFilter, FVector(150, 30, 80));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
 	for (const FVehiclePart& Part : GetVehicleParts())
 	{
@@ -154,6 +156,8 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	DrainBattery(DeltaSeconds);
+	WearAirFilter(DeltaSeconds);
+	UpdateEnginePower();
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
 	// to the separate visual until a wheel animation graph drives the bone.
@@ -370,12 +374,13 @@ bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Compone
 	OutRotation = FRotator(0.0f, GetMesh()->GetComponentRotation().Yaw, 0.0f);
 	for (const FVector2D& Spot : Spots)
 	{
-		// Lower the part from bonnet height until it touches something.
+		// Lower the part from bonnet height until it touches something other
+		// than the player or another loose part from this car.
 		const FVector Start = GetMesh()->GetComponentTransform().TransformPosition(FVector(Spot, 90.0f));
 		const FVector End = Start - FVector(0.0f, 0.0f, 200.0f);
 		FHitResult Hit;
 		if (GetWorld()->SweepSingleByChannel(Hit, Start, End, OutRotation.Quaternion(), ECC_PhysicsBody, Shape, Params)
-			&& !Hit.bStartPenetrating && !Cast<APawn>(Hit.GetActor()))
+			&& !Hit.bStartPenetrating && Hit.GetActor() != this && !Cast<APawn>(Hit.GetActor()))
 		{
 			OutLocation = Hit.Location;
 			return true;
@@ -531,14 +536,16 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	EnhancedInput->BindAction(SteeringAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetSteering);
 }
 
-bool ARoadsideHatchback::IsBatteryFitted() const
+bool ARoadsideHatchback::IsPartFitted(ERoadsideVehicleMountType PartType) const
 {
-	return BatteryPart && BatteryPart->GetAttachParent();
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	const UStaticMeshComponent* Component = Part ? (this->*Part->Component).Get() : nullptr;
+	return Component && Component->GetAttachParent();
 }
 
 bool ARoadsideHatchback::HasBatteryPower() const
 {
-	return IsBatteryFitted() && BatteryCondition > 0.0f;
+	return IsPartFitted(ERoadsideVehicleMountType::Battery) && BatteryCondition > 0.0f;
 }
 
 void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
@@ -547,6 +554,34 @@ void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
 	if (HasAuthority() && GetController() && HasBatteryPower())
 	{
 		SetPartCondition(ERoadsideVehicleMountType::Battery, BatteryCondition - BatteryDrainPerMinute * DeltaSeconds / 60.0f);
+	}
+}
+
+void ARoadsideHatchback::WearAirFilter(float DeltaSeconds)
+{
+	// Only driving draws in dust, so ignore a car standing still or creeping.
+	const bool bMoving = GetMesh()->GetPhysicsLinearVelocity().SizeSquared() > FMath::Square(140.0f);
+	if (HasAuthority() && GetController() && bMoving && IsPartFitted(ERoadsideVehicleMountType::AirFilter))
+	{
+		SetPartCondition(ERoadsideVehicleMountType::AirFilter, AirFilterCondition - AirFilterWearPerMinute * DeltaSeconds / 60.0f);
+	}
+}
+
+float ARoadsideHatchback::GetEnginePowerScale() const
+{
+	const float Condition = IsPartFitted(ERoadsideVehicleMountType::AirFilter) ? AirFilterCondition : 0.0f;
+	return FMath::Lerp(MinimumAirFilterPower, 1.0f, Condition / 100.0f);
+}
+
+void ARoadsideHatchback::UpdateEnginePower()
+{
+	const float PowerScale = GetEnginePowerScale();
+	if (GetController() && !FMath::IsNearlyEqual(PowerScale, AppliedEnginePowerScale, 0.001f))
+	{
+		// This changes only the running physics copy, so EngineSetup keeps the full value.
+		UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+		Movement->SetMaxEngineTorque(Movement->EngineSetup.MaxTorque * PowerScale);
+		AppliedEnginePowerScale = PowerScale;
 	}
 }
 
@@ -695,7 +730,7 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	TArray<FText> Lines;
 	if (!HasBatteryPower())
 	{
-		Lines.Add(IsBatteryFitted() ? NSLOCTEXT("RoadsideVehicle", "BatteryDead", "Battery dead") : NSLOCTEXT("RoadsideVehicle", "NoBattery", "No battery"));
+		Lines.Add(IsPartFitted(ERoadsideVehicleMountType::Battery) ? NSLOCTEXT("RoadsideVehicle", "BatteryDead", "Battery dead") : NSLOCTEXT("RoadsideVehicle", "NoBattery", "No battery"));
 	}
 	FVector ExitPosition;
 	if (FindExitPosition(ExitPosition))
