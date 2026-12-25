@@ -33,7 +33,7 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	bool CanRemovePart(ERoadsideVehicleMountType PartType) const;
 
-	/** Whether this part is loose near its place on the parked, unoccupied vehicle. */
+	/** Whether this part is loose or carried near its place on the parked, unoccupied vehicle. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	bool CanReattachPart(ERoadsideVehicleMountType PartType) const;
 
@@ -41,9 +41,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool RemovePart(ERoadsideVehicleMountType PartType);
 
-	/** Snaps a nearby loose part back into its place on the vehicle. */
+	/** Snaps a nearby loose or carried part back into its place on the vehicle. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool ReattachPart(ERoadsideVehicleMountType PartType);
+
+	/** Whether this part is lying loose, neither fitted nor carried. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	bool CanPickUpPart(ERoadsideVehicleMountType PartType) const;
+
+	/** Attaches a loose part in front of the character. The part still belongs to this vehicle. */
+	bool PickUpPart(ERoadsideVehicleMountType PartType, ARoadsideCharacter* Carrier);
+
+	/** Drops a carried part in clear space around its carrier. Without space it fails, unless forced. */
+	bool PutDownPart(ERoadsideVehicleMountType PartType, bool bForce);
+
+	bool IsPartCarriedBy(ERoadsideVehicleMountType PartType, const ARoadsideCharacter* Character) const;
+
+	/** World position of this part's place on the vehicle. */
+	FVector GetPartPlaceLocation(ERoadsideVehicleMountType PartType) const;
+
+	/** Name of the fitted part that must come off before this one can be reached, or empty. */
+	FText GetCoveringPartName(ERoadsideVehicleMountType PartType) const;
 
 	/** Name for use in prompts, with the condition if the part has one, such as "battery (80%)". */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
@@ -81,8 +99,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	float GetEnginePowerScale() const;
 
-	/** Returns the closest part along the view line, or None if that part is unavailable. */
-	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
+	/** Returns the closest part along the view line, or None if it can be neither removed nor picked up. */
+	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 
 	/** Returns the first mount of this type, or null if none is configured. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mounts")
@@ -276,7 +294,9 @@ private:
 	bool FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const;
 	bool IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 	void SetPartInstalledCollision(UStaticMeshComponent* Component);
-	void DetachPart(UStaticMeshComponent* Component, float MassKg);
+	void DetachPart(UStaticMeshComponent* Component, float MassKg, const FVector& Velocity);
+	/** Where a carried part sits relative to its carrier: low enough to see over, longest side across. */
+	static FTransform GetCarryTransform(const UStaticMeshComponent* Component);
 	UChaosVehicleWheel* FindChaosWheel(int32 WheelIndex) const;
 	/** Disables a missing wheel in Chaos, or restores its configured values. */
 	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);

@@ -1,6 +1,6 @@
 # Hatchback prototype — run and test
 
-> **Current controls:** hold **E** to remove a fitted part. Tap **E** to enter the car, or to reattach a loose part. Older sections below that say to press **E** to remove a part were written before this change. You no longer need to aim away from parts to enter.
+> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
 
 ## Open the game
 
@@ -362,8 +362,8 @@ The editor import and `inspect_hatchback_wheels.py` check passed for both Bluepr
 
 1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Aim at the front left door. The prompt should show **[E] Enter vehicle** and **[Hold E] Remove front left door**.
 2. Tap **E**. You should enter when you release the key, with the door still fitted. Tap **E** again to exit.
-3. Hold **E** on the door for about half a second. It should come off while the key is held. Keep holding: it should not reattach, and releasing should not enter the car.
-4. Aim at the loose door and hold **E**. It should reattach at once and not come off again until you release and hold again.
+3. Hold **E** on the door for about half a second. It should come off while the key is held. Keep holding: it should not be picked up, and releasing should not enter the car.
+4. Aim at the loose door and hold **E**. You should pick it up at once and keep holding it. Face the door opening, then press and hold **E**. It should fit at once and not come off again until you release and hold again.
 5. Start holding **E** on a door, then look away before it comes off. Nothing should be removed, and releasing should not enter the car.
 6. Repeat the hold and reattach steps on a wheel, the bonnet and the rear hatch.
 7. Aim away from all parts beside the car and tap **E** to enter. Drive, stop and exit.
@@ -458,6 +458,15 @@ A car without a changed value should show 80%.
 2. Press **Play** and nudge the wall below 15 km/h. Get out, remove the bonnet and check the radiator's prompt. It should still show 80%.
 3. Hit the wall head-on at about 50 km/h. The radiator's condition should have dropped sharply.
 4. Turn around and reverse into the wall at about 30 km/h. Remove the rear hatch and check the fuel tank. Its condition should have dropped, and the radiator's should not have changed again.
+
+## Check carrying parts
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Remove the bonnet, aim at it on the ground and tap **E** when **[E] Pick up bonnet** appears. You should hold it low in front of you.
+2. Walk well away from the car and tap **E**. It should land in front of you. Pick it up again from there.
+3. Go back, put the bonnet down beside the car and remove the battery. Pick the battery up and stand by the driver's door. The prompt should say **[E] Put down battery**, and tapping **E** should not enter the car.
+4. Pick it up again, stand at the front and face the engine bay. The prompt should change to **[E] Fit battery**. Tap **E** and check it snaps into place with the same condition.
+5. Remove the battery again and leave it on the ground. Fit the bonnet, then carry the battery to the front. The prompt should say **Remove the bonnet first**.
+6. Remove a wheel and a door, carry each one away and back, and fit them. The car should sit level and drive normally.
 
 ## Source and regeneration
 

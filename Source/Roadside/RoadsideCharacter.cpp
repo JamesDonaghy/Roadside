@@ -11,6 +11,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "InputMappingContext.h"
 #include "InputActionValue.h"
@@ -106,13 +107,24 @@ void ARoadsideCharacter::StartVehicleInteract()
 		return;
 	}
 
+	// Carrying and picking up leave nothing pending, so holding on or letting go
+	// afterwards does not also remove a part or enter the vehicle.
+	if (GetCarriedPartVehicle())
+	{
+		FitOrPutDownCarriedPart();
+		return;
+	}
 	ERoadsideVehicleMountType PartType;
 	if (ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PartType))
 	{
-		if (Vehicle->CanReattachPart(PartType))
+		if (Vehicle->CanPickUpPart(PartType))
 		{
-			// Leave nothing pending, so holding on does not remove the part again.
-			Vehicle->ReattachPart(PartType);
+			if (Vehicle->PickUpPart(PartType, this))
+			{
+				CarriedPartVehicle = Vehicle;
+				CarriedPartType = PartType;
+				UpdateVehiclePrompt();
+			}
 			return;
 		}
 		HeldPartVehicle = Vehicle;
@@ -197,15 +209,61 @@ ARoadsideHatchback* ARoadsideCharacter::FindNearbyVehicle() const
 ARoadsideHatchback* ARoadsideCharacter::FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const
 {
 	OutType = ERoadsideVehicleMountType::None;
-	ARoadsideHatchback* Vehicle = FindNearbyVehicle();
-	if (!Vehicle || !FirstPersonCameraComponent)
+	if (!FirstPersonCameraComponent)
 	{
 		return nullptr;
 	}
 	const FVector Start = FirstPersonCameraComponent->GetComponentLocation();
 	const FVector End = Start + FirstPersonCameraComponent->GetForwardVector() * 300.0f;
-	OutType = Vehicle->FindTargetedPanel(Start, End, this);
-	return OutType != ERoadsideVehicleMountType::None ? Vehicle : nullptr;
+	// A loose part can be far from the vehicle it belongs to, so ask every vehicle.
+	ARoadsideHatchback* NearestVehicle = nullptr;
+	float NearestDistance = TNumericLimits<float>::Max();
+	for (TActorIterator<ARoadsideHatchback> It(GetWorld()); It; ++It)
+	{
+		float Distance = 0.0f;
+		const ERoadsideVehicleMountType PartType = It->FindTargetedPanel(Start, End, this, Distance);
+		if (PartType != ERoadsideVehicleMountType::None && Distance < NearestDistance)
+		{
+			NearestVehicle = *It;
+			NearestDistance = Distance;
+			OutType = PartType;
+		}
+	}
+	if (NearestVehicle && !NearestVehicle->CanPickUpPart(OutType) && NearestVehicle != FindNearbyVehicle())
+	{
+		OutType = ERoadsideVehicleMountType::None;
+		return nullptr;
+	}
+	return NearestVehicle;
+}
+
+ARoadsideHatchback* ARoadsideCharacter::GetCarriedPartVehicle() const
+{
+	ARoadsideHatchback* Vehicle = CarriedPartVehicle.Get();
+	return Vehicle && Vehicle->IsPartCarriedBy(CarriedPartType, this) ? Vehicle : nullptr;
+}
+
+bool ARoadsideCharacter::IsAtCarriedPartPlace() const
+{
+	const ARoadsideHatchback* Vehicle = GetCarriedPartVehicle();
+	if (!Vehicle)
+	{
+		return false;
+	}
+	// Ignore height, so the player need not look down at a wheel or the engine bay.
+	const FVector ToPlace = Vehicle->GetPartPlaceLocation(CarriedPartType) - GetActorLocation();
+	return ToPlace.SizeSquared() <= FMath::Square(220.0f)
+		&& FVector::DotProduct(ToPlace.GetSafeNormal2D(), GetActorForwardVector()) >= 0.85f;
+}
+
+void ARoadsideCharacter::FitOrPutDownCarriedPart()
+{
+	ARoadsideHatchback* Vehicle = GetCarriedPartVehicle();
+	if (Vehicle && !(IsAtCarriedPartPlace() && Vehicle->ReattachPart(CarriedPartType)))
+	{
+		Vehicle->PutDownPart(CarriedPartType, false);
+	}
+	UpdateVehiclePrompt();
 }
 
 void ARoadsideCharacter::UpdateVehiclePrompt()
@@ -214,11 +272,30 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 	{
 		return;
 	}
+	if (const ARoadsideHatchback* CarriedVehicle = GetCarriedPartVehicle())
+	{
+		const FText PartName = CarriedVehicle->GetPartDisplayName(CarriedPartType);
+		const bool bAtPlace = IsAtCarriedPartPlace();
+		const FText CoverName = CarriedVehicle->GetCoveringPartName(CarriedPartType);
+		if (bAtPlace && CarriedVehicle->CanReattachPart(CarriedPartType))
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "FitPart", "[E] Fit {0}"), PartName));
+		}
+		else if (bAtPlace && !CoverName.IsEmpty())
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "PartCovered", "Remove the {1} first\n[E] Put down {0}"), PartName, CoverName));
+		}
+		else
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "PutDownPart", "[E] Put down {0}"), PartName));
+		}
+		return;
+	}
 	ERoadsideVehicleMountType PartType;
 	if (const ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PartType))
 	{
-		VehiclePrompt->SetPrompt(FText::Format(Vehicle->CanReattachPart(PartType)
-			? NSLOCTEXT("RoadsideVehicle", "ReattachPart", "[E] Reattach {0}")
+		VehiclePrompt->SetPrompt(FText::Format(Vehicle->CanPickUpPart(PartType)
+			? NSLOCTEXT("RoadsideVehicle", "PickUpPart", "[E] Pick up {0}")
 			: NSLOCTEXT("RoadsideVehicle", "RemovePart", "[E] Enter vehicle\n[Hold E] Remove {0}"),
 			Vehicle->GetPartDisplayName(PartType)));
 	}
@@ -241,6 +318,10 @@ void ARoadsideCharacter::ClearVehiclePrompt()
 void ARoadsideCharacter::RemoveVehicleInteractionMapping()
 {
 	ResetVehicleInteract();
+	if (ARoadsideHatchback* Vehicle = GetCarriedPartVehicle())
+	{
+		Vehicle->PutDownPart(CarriedPartType, true);
+	}
 	ClearVehiclePrompt();
 	if (VehicleInputSubsystem.IsValid() && VehicleInteractContext)
 	{

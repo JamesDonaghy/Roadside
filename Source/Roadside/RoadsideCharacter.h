@@ -106,7 +106,13 @@ private:
 	void ReleaseVehicleInteract();
 	void ResetVehicleInteract();
 	ARoadsideHatchback* FindNearbyVehicle() const;
+	/** Finds the part under the crosshair: fitted to a nearby vehicle, or lying loose anywhere in reach. */
 	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const;
+	/** Vehicle the carried part belongs to, or null when the hands are free. */
+	ARoadsideHatchback* GetCarriedPartVehicle() const;
+	/** Whether the player stands at the carried part's place on its vehicle and faces it. */
+	bool IsAtCarriedPartPlace() const;
+	void FitOrPutDownCarriedPart();
 	void UpdateVehiclePrompt();
 	void ClearVehiclePrompt();
 	void RemoveVehicleInteractionMapping();
@@ -121,6 +127,10 @@ private:
 	/** Fitted part under the crosshair when the press began. Unset if there was none. */
 	TWeakObjectPtr<ARoadsideHatchback> HeldPartVehicle;
 	ERoadsideVehicleMountType HeldPartType{};
+
+	/** The part last picked up. It may since have been fitted or put down. */
+	TWeakObjectPtr<ARoadsideHatchback> CarriedPartVehicle;
+	ERoadsideVehicleMountType CarriedPartType{};
 	
 
 public:

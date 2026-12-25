@@ -286,9 +286,7 @@ bool ARoadsideHatchback::IsParkedAndUnoccupied() const
 
 bool ARoadsideHatchback::IsPartUncovered(const FVehiclePart& Part) const
 {
-	const FVehiclePart* Cover = FindVehiclePart(Part.CoveredBy);
-	const UStaticMeshComponent* CoverComponent = Cover ? (this->*Cover->Component).Get() : nullptr;
-	return !CoverComponent || !CoverComponent->GetAttachParent();
+	return !IsPartFitted(Part.CoveredBy);
 }
 
 bool ARoadsideHatchback::CanRemovePart(ERoadsideVehicleMountType PartType) const
@@ -315,9 +313,36 @@ bool ARoadsideHatchback::CanReattachPart(ERoadsideVehicleMountType PartType) con
 	const USceneComponent* Parent = GetPartParent(*Part);
 	// Panels have no bone, so their socket location is the mount itself.
 	return Component && Component->GetStaticMesh() && Parent
-		&& !Component->GetAttachParent() && Component->IsSimulatingPhysics()
+		&& !IsPartFitted(PartType)
 		&& (Part->WheelBone.IsNone() || Parent->DoesSocketExist(Part->WheelBone))
 		&& FVector::DistSquared(Component->GetComponentLocation(), Parent->GetSocketLocation(Part->WheelBone)) <= FMath::Square(300.0f);
+}
+
+bool ARoadsideHatchback::CanPickUpPart(ERoadsideVehicleMountType PartType) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	const UStaticMeshComponent* Component = Part ? (this->*Part->Component).Get() : nullptr;
+	return Component && Component->GetStaticMesh() && !Component->GetAttachParent() && Component->IsSimulatingPhysics();
+}
+
+bool ARoadsideHatchback::IsPartCarriedBy(ERoadsideVehicleMountType PartType, const ARoadsideCharacter* Character) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	const UStaticMeshComponent* Component = Part ? (this->*Part->Component).Get() : nullptr;
+	return Character && Component && Component->GetAttachParent() && Component->GetAttachParent()->GetOwner() == Character;
+}
+
+FVector ARoadsideHatchback::GetPartPlaceLocation(ERoadsideVehicleMountType PartType) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	const USceneComponent* Parent = Part ? GetPartParent(*Part) : nullptr;
+	return Parent ? Parent->GetSocketLocation(Part->WheelBone) : GetActorLocation();
+}
+
+FText ARoadsideHatchback::GetCoveringPartName(ERoadsideVehicleMountType PartType) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	return Part && !IsPartUncovered(*Part) ? GetPartDisplayName(Part->CoveredBy) : FText::GetEmpty();
 }
 
 bool ARoadsideHatchback::IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const
@@ -339,7 +364,7 @@ bool ARoadsideHatchback::IsPartInSight(UStaticMeshComponent* Component, const FV
 	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PartHit.ImpactPoint, ECC_Visibility, Params);
 }
 
-ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const
+ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const
 {
 	// The nearest part wins even when it is unavailable, so the player cannot
 	// interact with another part behind it.
@@ -354,12 +379,12 @@ ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& S
 			NearestType = Part.Type;
 		}
 	}
-	return CanRemovePart(NearestType) || CanReattachPart(NearestType) ? NearestType : ERoadsideVehicleMountType::None;
+	OutDistance = NearestDistance;
+	return CanRemovePart(NearestType) || CanPickUpPart(NearestType) ? NearestType : ERoadsideVehicleMountType::None;
 }
 
-void ARoadsideHatchback::DetachPart(UStaticMeshComponent* Component, float MassKg)
+void ARoadsideHatchback::DetachPart(UStaticMeshComponent* Component, float MassKg, const FVector& Velocity)
 {
-	const FVector Velocity = GetMesh()->GetPhysicsLinearVelocity();
 	Component->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	Component->SetCollisionProfileName(TEXT("PhysicsActor"));
 	// Installed panels ignore most channels. Restore blocking explicitly before
@@ -464,8 +489,74 @@ bool ARoadsideHatchback::RemovePart(ERoadsideVehicleMountType PartType)
 	{
 		Component->SetWorldLocationAndRotation(SetDownLocation, SetDownRotation);
 	}
-	DetachPart(Component, Part.MassKg);
+	DetachPart(Component, Part.MassKg, GetMesh()->GetPhysicsLinearVelocity());
 	return true;
+}
+
+FTransform ARoadsideHatchback::GetCarryTransform(const UStaticMeshComponent* Component)
+{
+	const FBoxSphereBounds Bounds = Component->GetStaticMesh()->GetBounds();
+	const FVector Scale = Component->GetComponentScale();
+	const FVector Extent = Bounds.BoxExtent * Scale.GetAbs();
+	const bool bTurn = Extent.X > Extent.Y;
+	const FQuat Rotation = FRotator(0.0f, bTurn ? 90.0f : 0.0f, 0.0f).Quaternion();
+	// Relative to the middle of the character's capsule, which is 34 cm in radius.
+	const FVector Centre(50.0f + (bTurn ? Extent.Y : Extent.X), 0.0f, 35.0f - Extent.Z);
+	return FTransform(Rotation, Centre - Rotation.RotateVector(Bounds.Origin * Scale));
+}
+
+bool ARoadsideHatchback::PickUpPart(ERoadsideVehicleMountType PartType, ARoadsideCharacter* Carrier)
+{
+	if (!HasAuthority() || !Carrier || !CanPickUpPart(PartType))
+	{
+		return false;
+	}
+	UStaticMeshComponent* Component = this->*FindVehiclePart(PartType)->Component;
+	Component->SetSimulatePhysics(false);
+	// Without collision the part cannot push the player or the car around.
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	const FTransform CarryTransform = GetCarryTransform(Component);
+	Component->AttachToComponent(Carrier->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+	Component->SetRelativeLocationAndRotation(CarryTransform.GetLocation(), CarryTransform.GetRotation());
+	return true;
+}
+
+bool ARoadsideHatchback::PutDownPart(ERoadsideVehicleMountType PartType, bool bForce)
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	UStaticMeshComponent* Component = Part ? (this->*Part->Component).Get() : nullptr;
+	const ARoadsideCharacter* Carrier = Component && Component->GetAttachParent() ? Cast<ARoadsideCharacter>(Component->GetAttachParent()->GetOwner()) : nullptr;
+	if (!HasAuthority() || !Carrier)
+	{
+		return false;
+	}
+	const FTransform CarryTransform = GetCarryTransform(Component);
+	const FBoxSphereBounds Bounds = Component->GetStaticMesh()->GetBounds();
+	const FVector Scale = Component->GetComponentScale();
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Bounds.BoxExtent * Scale.GetAbs());
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(PartPutDown), false, Carrier);
+	const FVector Middle = Carrier->GetActorLocation();
+	// Try straight ahead first, then turn further away on alternating sides.
+	for (const float Yaw : { 0.0f, 45.0f, -45.0f, 90.0f, -90.0f, 135.0f, -135.0f, 180.0f })
+	{
+		const FTransform Facing(FRotator(0.0f, Carrier->GetActorRotation().Yaw + Yaw, 0.0f), Middle);
+		const FQuat Rotation = Facing.GetRotation() * CarryTransform.GetRotation();
+		const FVector Location = Facing.TransformPosition(CarryTransform.GetLocation());
+		const FVector Centre = Location + Rotation.RotateVector(Bounds.Origin * Scale);
+		FHitResult Wall;
+		if (!GetWorld()->LineTraceSingleByChannel(Wall, Middle, Centre, ECC_PhysicsBody, Params)
+			&& !GetWorld()->OverlapBlockingTestByChannel(Centre, Rotation, ECC_PhysicsBody, Shape, Params))
+		{
+			Component->SetWorldLocationAndRotation(Location, Rotation);
+			DetachPart(Component, Part->MassKg, FVector::ZeroVector);
+			return true;
+		}
+	}
+	if (bForce)
+	{
+		DetachPart(Component, Part->MassKg, FVector::ZeroVector);
+	}
+	return bForce;
 }
 
 bool ARoadsideHatchback::ReattachPart(ERoadsideVehicleMountType PartType)
@@ -560,7 +651,8 @@ bool ARoadsideHatchback::IsPartFitted(ERoadsideVehicleMountType PartType) const
 {
 	const FVehiclePart* Part = FindVehiclePart(PartType);
 	const UStaticMeshComponent* Component = Part ? (this->*Part->Component).Get() : nullptr;
-	return Component && Component->GetAttachParent();
+	// A carried part is attached to its carrier instead.
+	return Component && Component->GetAttachParent() && Component->GetAttachParent()->GetOwner() == this;
 }
 
 bool ARoadsideHatchback::HasBatteryPower() const
