@@ -77,7 +77,7 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool IsEngineOverheated() const { return bEngineOverheated; }
 
-	/** Share of full engine power available, from 0 to 1, based on the air filter and overheating. */
+	/** Share of full engine power available, from 0 to 1, based on the engine, air filter and overheating. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	float GetEnginePowerScale() const;
 
@@ -204,6 +204,22 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
 	float MaximumFuelLeakPerMinute = 5.0f;
 
+	/** Engine block under the bonnet, attached to EngineMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> EnginePart;
+
+	/** Engine condition from 0 (worn out) to 100 (new). Kept while the engine is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float EngineCondition = 80.0f;
+
+	/** Engine condition lost per minute while it runs overheated. Zero turns wear off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float OverheatedEngineWearPerMinute = 10.0f;
+
+	/** Share of engine power left when the engine is worn out. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
+	float WornEnginePower = 0.5f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -259,6 +275,7 @@ private:
 	void WearAirFilter(float DeltaSeconds);
 	void UpdateEngineTemperature(float DeltaSeconds);
 	void UpdateFuel(float DeltaSeconds);
+	void WearEngine(float DeltaSeconds);
 	/** How hard a running engine is working, from idle to 1 at full power. */
 	float GetEngineLoad() const;
 	bool bEngineOverheated = false;

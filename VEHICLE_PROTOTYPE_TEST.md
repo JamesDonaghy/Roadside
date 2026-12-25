@@ -444,6 +444,14 @@ A car without a changed value should show 80%.
 5. Get in. The prompt should show **No fuel tank** and the car should not drive or reverse.
 6. Get out, refit the tank and drive. The litres should not have changed while it was off.
 
+## Check the engine
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Remove the bonnet, then hold **E** on the large block between the battery and air filter. The prompt should read **[Hold E] Remove engine** with its condition.
+2. Get in. The prompt should show **No engine** and the car should not drive or reverse.
+3. Get out, refit the engine and drive. The car should work again.
+4. Stop. Select the hatchback, set **Engine Condition** under **Vehicle > Mechanical** to 0 and play. The car should be clearly slower but still drive. Do not save the map.
+5. Set **Engine Condition** back to 80, **Radiator Condition** to 0 and **Engine Heating Time** to 10. Drive flat out until **Engine overheating** shows, then keep going for a minute. Get out and check the engine's prompt: its condition should have dropped by several percent.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

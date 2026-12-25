@@ -54,7 +54,8 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition },
 		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition },
 		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition },
-		{ EType::FuelTank, &ARoadsideHatchback::FuelTankPart, TEXT("FuelTankPart"), NSLOCTEXT("RoadsideVehicle", "FuelTankName", "fuel tank"), 12.0f, INDEX_NONE, NAME_None, EType::RearHatch, true, &ARoadsideHatchback::FuelTankCondition }
+		{ EType::FuelTank, &ARoadsideHatchback::FuelTankPart, TEXT("FuelTankPart"), NSLOCTEXT("RoadsideVehicle", "FuelTankName", "fuel tank"), 12.0f, INDEX_NONE, NAME_None, EType::RearHatch, true, &ARoadsideHatchback::FuelTankCondition },
+		{ EType::Engine, &ARoadsideHatchback::EnginePart, TEXT("EnginePart"), NSLOCTEXT("RoadsideVehicle", "EngineName", "engine"), 90.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::EngineCondition }
 	};
 	return Parts;
 }
@@ -129,6 +130,7 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("BatteryMount"), ERoadsideVehicleMountType::Battery, FVector(150, -40, 83.5));
 	AddPanelMount(TEXT("AirFilterMount"), ERoadsideVehicleMountType::AirFilter, FVector(150, 30, 80));
 	AddPanelMount(TEXT("RadiatorMount"), ERoadsideVehicleMountType::Radiator, FVector(188, 0, 83));
+	AddPanelMount(TEXT("EngineMount"), ERoadsideVehicleMountType::Engine, FVector(145, -7.5, 84));
 	// The boot floor is level with the surface under the bonnet.
 	AddPanelMount(TEXT("FuelTankMount"), ERoadsideVehicleMountType::FuelTank, FVector(-165, 0, 85));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
@@ -164,6 +166,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	WearAirFilter(DeltaSeconds);
 	UpdateEngineTemperature(DeltaSeconds);
 	UpdateFuel(DeltaSeconds);
+	WearEngine(DeltaSeconds);
 	UpdateEnginePower();
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
@@ -569,7 +572,7 @@ bool ARoadsideHatchback::HasFuel() const
 
 bool ARoadsideHatchback::CanEngineRun() const
 {
-	return HasBatteryPower() && HasFuel();
+	return IsPartFitted(ERoadsideVehicleMountType::Engine) && HasBatteryPower() && HasFuel();
 }
 
 float ARoadsideHatchback::GetFuelLeakPerMinute() const
@@ -623,7 +626,19 @@ float ARoadsideHatchback::GetEnginePowerScale() const
 {
 	const float Condition = IsPartFitted(ERoadsideVehicleMountType::AirFilter) ? AirFilterCondition : 0.0f;
 	const float FilterScale = FMath::Lerp(MinimumAirFilterPower, 1.0f, Condition / 100.0f);
-	return bEngineOverheated ? FilterScale * OverheatedEnginePower : FilterScale;
+	const float EngineScale = FMath::Lerp(WornEnginePower, 1.0f, EngineCondition / 100.0f);
+	// Below about 13% the car cannot pull away on flat ground. Several faults at
+	// once should make it crawl, not strand it.
+	constexpr float LowestDrivablePower = 0.18f;
+	return FMath::Max(FilterScale * EngineScale * (bEngineOverheated ? OverheatedEnginePower : 1.0f), LowestDrivablePower);
+}
+
+void ARoadsideHatchback::WearEngine(float DeltaSeconds)
+{
+	if (HasAuthority() && GetController() && CanEngineRun() && bEngineOverheated)
+	{
+		SetPartCondition(ERoadsideVehicleMountType::Engine, EngineCondition - OverheatedEngineWearPerMinute * DeltaSeconds / 60.0f);
+	}
 }
 
 void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
@@ -822,7 +837,11 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	{
 		Lines.Add(NSLOCTEXT("RoadsideVehicle", "FuelLeaking", "Fuel leaking"));
 	}
-	if (bEngineOverheated)
+	if (!IsPartFitted(ERoadsideVehicleMountType::Engine))
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "NoEngine", "No engine"));
+	}
+	else if (bEngineOverheated)
 	{
 		Lines.Add(NSLOCTEXT("RoadsideVehicle", "EngineOverheating", "Engine overheating"));
 	}
