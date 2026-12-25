@@ -484,6 +484,13 @@ A car without a changed value should show 80%.
 4. Fit the spare tank. The prompt should show **fuel tank (100%, 10 L)** and the car should drive.
 5. Stop. On the car, set **Fuel Tank Condition** to 0 and **Maximum Fuel Leak Per Minute** to 60. Play, remove the hatch and tank, and watch the loose tank's prompt. The litres should fall by about one each second, on the ground and while carried.
 
+## Check the no room message
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Drag in two **Cubes** and set each one's scale to 4, 0.1, 3. Stand them side by side as two parallel walls with a gap of about 120 cm. Do not save the map.
+2. Press **Play**, remove the bonnet, pick it up and walk into the middle of the gap.
+3. Tap **E**. You should keep the bonnet and see **No room to put this down** for about two seconds.
+4. Walk out into the open and tap **E**. The bonnet should go down with no message.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

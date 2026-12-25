@@ -317,20 +317,23 @@ ARoadsideHatchback* ARoadsideCharacter::FindCarriedPartPlace() const
 void ARoadsideCharacter::FitOrPutDownCarriedPart()
 {
 	ARoadsideHatchback* PlaceVehicle = FindCarriedPartPlace();
+	bool bReleased = true;
 	if (ARoadsideVehiclePart* LoosePart = GetCarriedLoosePart())
 	{
 		if (!PlaceVehicle || !PlaceVehicle->FitPart(LoosePart))
 		{
-			LoosePart->PutDown(false);
+			bReleased = LoosePart->PutDown(false);
 		}
 	}
 	else if (ARoadsideHatchback* Vehicle = GetCarriedPartVehicle())
 	{
 		if (!PlaceVehicle || !PlaceVehicle->ReattachPart(CarriedPartType))
 		{
-			Vehicle->PutDownPart(CarriedPartType, false);
+			bReleased = Vehicle->PutDownPart(CarriedPartType, false);
 		}
 	}
+	constexpr double NoRoomMessageTime = 2.0;
+	NoRoomMessageEndTime = bReleased ? 0.0 : GetWorld()->GetTimeSeconds() + NoRoomMessageTime;
 	UpdateVehiclePrompt();
 }
 
@@ -350,6 +353,10 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 		if (PlaceVehicle && (CarriedPart ? PlaceVehicle->CanFitPart(CarriedPart) : PlaceVehicle->CanReattachPart(CarriedType)))
 		{
 			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "FitPart", "[E] Fit {0}"), PartName));
+		}
+		else if (GetWorld()->GetTimeSeconds() < NoRoomMessageEndTime)
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "NoRoom", "No room to put this down\n[E] Put down {0}"), PartName));
 		}
 		else if (!BlockingName.IsEmpty())
 		{

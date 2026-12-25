@@ -141,6 +141,8 @@ private:
 	TWeakObjectPtr<ARoadsideHatchback> CarriedPartVehicle;
 	ERoadsideVehicleMountType CarriedPartType{};
 	TWeakObjectPtr<ARoadsideVehiclePart> CarriedLoosePart;
+	/** World time until which the prompt says there was no room to put the carried part down. */
+	double NoRoomMessageEndTime = 0.0;
 	
 
 public:
