@@ -306,9 +306,9 @@ bool ARoadsideHatchback::CanRemoveRearHatch() const
 		&& GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
-bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer) const
+bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const
 {
-	if (!Panel)
+	if (!Panel || !Panel->GetStaticMesh())
 	{
 		return false;
 	}
@@ -319,6 +319,7 @@ bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVect
 	{
 		return false;
 	}
+	OutDistance = PanelHit.Distance;
 	Params.AddIgnoredActor(this);
 	FHitResult Obstruction;
 	return !GetWorld()->LineTraceSingleByChannel(Obstruction, Start, PanelHit.ImpactPoint, ECC_Visibility, Params);
@@ -326,40 +327,39 @@ bool ARoadsideHatchback::IsPanelInSight(UStaticMeshComponent* Panel, const FVect
 
 ERoadsideVehicleMountType ARoadsideHatchback::FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const
 {
-	if ((CanRemoveBonnet() || CanReattachBonnet()) && IsPanelInSight(BonnetPanel, Start, End, Observer))
+	struct FPartCandidate
 	{
-		return ERoadsideVehicleMountType::Bonnet;
-	}
-	if ((CanRemoveFrontLeftDoor() || CanReattachFrontLeftDoor()) && IsPanelInSight(FrontLeftDoorPanel, Start, End, Observer))
+		ERoadsideVehicleMountType Type;
+		UStaticMeshComponent* Part;
+		bool bCanInteract;
+	};
+	const FPartCandidate Candidates[] = {
+		{ ERoadsideVehicleMountType::Bonnet, BonnetPanel, CanRemoveBonnet() || CanReattachBonnet() },
+		{ ERoadsideVehicleMountType::FrontLeftDoor, FrontLeftDoorPanel, CanRemoveFrontLeftDoor() || CanReattachFrontLeftDoor() },
+		{ ERoadsideVehicleMountType::FrontRightDoor, FrontRightDoorPanel, CanRemoveFrontRightDoor() || CanReattachFrontRightDoor() },
+		{ ERoadsideVehicleMountType::RearLeftDoor, RearLeftDoorPanel, CanRemoveRearLeftDoor() || CanReattachRearLeftDoor() },
+		{ ERoadsideVehicleMountType::RearRightDoor, RearRightDoorPanel, CanRemoveRearRightDoor() || CanReattachRearRightDoor() },
+		{ ERoadsideVehicleMountType::RearHatch, RearHatchPanel, CanRemoveRearHatch() || CanReattachRearHatch() },
+		{ ERoadsideVehicleMountType::FrontLeftWheel, GetWheelVisual(0), CanRemoveWheel(0) || CanReattachWheel(0) },
+		{ ERoadsideVehicleMountType::FrontRightWheel, GetWheelVisual(1), CanRemoveWheel(1) || CanReattachWheel(1) },
+		{ ERoadsideVehicleMountType::RearLeftWheel, GetWheelVisual(2), CanRemoveWheel(2) || CanReattachWheel(2) },
+		{ ERoadsideVehicleMountType::RearRightWheel, GetWheelVisual(3), CanRemoveWheel(3) || CanReattachWheel(3) }
+	};
+
+	// The nearest part wins even when it is unavailable, so the player cannot
+	// interact with another part behind it.
+	ERoadsideVehicleMountType NearestType = ERoadsideVehicleMountType::None;
+	float NearestDistance = TNumericLimits<float>::Max();
+	for (const FPartCandidate& Candidate : Candidates)
 	{
-		return ERoadsideVehicleMountType::FrontLeftDoor;
-	}
-	if ((CanRemoveFrontRightDoor() || CanReattachFrontRightDoor()) && IsPanelInSight(FrontRightDoorPanel, Start, End, Observer))
-	{
-		return ERoadsideVehicleMountType::FrontRightDoor;
-	}
-	if ((CanRemoveRearLeftDoor() || CanReattachRearLeftDoor()) && IsPanelInSight(RearLeftDoorPanel, Start, End, Observer))
-	{
-		return ERoadsideVehicleMountType::RearLeftDoor;
-	}
-	if ((CanRemoveRearRightDoor() || CanReattachRearRightDoor()) && IsPanelInSight(RearRightDoorPanel, Start, End, Observer))
-	{
-		return ERoadsideVehicleMountType::RearRightDoor;
-	}
-	if ((CanRemoveRearHatch() || CanReattachRearHatch()) && IsPanelInSight(RearHatchPanel, Start, End, Observer))
-	{
-		return ERoadsideVehicleMountType::RearHatch;
-	}
-	const ERoadsideVehicleMountType WheelTypes[] = { ERoadsideVehicleMountType::FrontLeftWheel, ERoadsideVehicleMountType::FrontRightWheel, ERoadsideVehicleMountType::RearLeftWheel, ERoadsideVehicleMountType::RearRightWheel };
-	for (int32 WheelIndex = 0; WheelIndex < UE_ARRAY_COUNT(WheelTypes); ++WheelIndex)
-	{
-		if ((CanRemoveWheel(WheelIndex) || CanReattachWheel(WheelIndex))
-			&& IsPanelInSight(GetWheelVisual(WheelIndex), Start, End, Observer))
+		float Distance = 0.0f;
+		if (IsPanelInSight(Candidate.Part, Start, End, Observer, Distance) && Distance < NearestDistance)
 		{
-			return WheelTypes[WheelIndex];
+			NearestDistance = Distance;
+			NearestType = Candidate.bCanInteract ? Candidate.Type : ERoadsideVehicleMountType::None;
 		}
 	}
-	return ERoadsideVehicleMountType::None;
+	return NearestType;
 }
 
 void ARoadsideHatchback::DetachPanel(UStaticMeshComponent* Panel, float MassKg)

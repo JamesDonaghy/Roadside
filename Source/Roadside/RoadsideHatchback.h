@@ -49,6 +49,7 @@ public:
 	bool CanReattachRearLeftWheel() const;
 	bool CanRemoveRearRightWheel() const;
 	bool CanReattachRearRightWheel() const;
+	/** Returns the closest part along the view line, or None if that part is unavailable. */
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
 	/** Detaches the bonnet in world space and enables its physics. */
@@ -205,7 +206,7 @@ protected:
 
 private:
 	void SetPanelInstalledCollision(UStaticMeshComponent* Panel);
-	bool IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer) const;
+	bool IsPanelInSight(UStaticMeshComponent* Panel, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 	void DetachPanel(UStaticMeshComponent* Panel, float MassKg);
 	bool CanReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type) const;
 	bool ReattachPanel(UStaticMeshComponent* Panel, ERoadsideVehicleMountType Type);

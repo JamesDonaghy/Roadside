@@ -347,6 +347,15 @@ The original Blueprint remains available for this visual inspection. The user co
 
 The editor import and `inspect_hatchback_wheels.py` check passed for both Blueprints. The right and rear wheel interactions still need Play in Editor verification.
 
+## Check closest-part targeting
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
+2. Stand about one metre from the right side of the car. Aim at the upper half of the front right door. The prompt should name the front right door, not the front left. Repeat for the rear right door.
+3. Repeat from the left side, then aim at each wheel, the bonnet and the rear hatch. Each prompt should name the part you are looking at.
+4. Remove and reattach a right door with **E** and confirm the same door moves.
+5. Remove the front right door and aim through the opening at the front left door. With nothing closer in the way, the prompt may name the left door.
+6. Aim away from all parts beside the car. **[E] Enter vehicle** should still appear and work.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
