@@ -9,6 +9,7 @@
 class UCameraComponent;
 class UChaosVehicleWheel;
 class ARoadsideCharacter;
+class ARoadsideVehiclePart;
 class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
@@ -37,7 +38,15 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	bool CanReattachPart(ERoadsideVehicleMountType PartType) const;
 
-	/** Detaches a fitted part in world space and enables its physics. */
+	/** Whether this separate loose part can go in its empty place on the parked, unoccupied vehicle. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	bool CanFitPart(const ARoadsideVehiclePart* LoosePart) const;
+
+	/** Takes over a separate loose part's mesh and condition, and destroys the loose actor. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
+	bool FitPart(ARoadsideVehiclePart* LoosePart);
+
+	/** Takes a fitted part off with physics on. Interchangeable parts become an ARoadsideVehiclePart. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool RemovePart(ERoadsideVehicleMountType PartType);
 
@@ -60,18 +69,22 @@ public:
 	/** World position of this part's place on the vehicle. */
 	FVector GetPartPlaceLocation(ERoadsideVehicleMountType PartType) const;
 
-	/** Name of the fitted part that must come off before this one can be reached, or empty. */
-	FText GetCoveringPartName(ERoadsideVehicleMountType PartType) const;
+	/** Name of the fitted part that must come off before one of this type can be fitted, or empty. */
+	FText GetBlockingPartName(ERoadsideVehicleMountType PartType) const;
+
+	/** Name with condition for any part of this type, such as "battery (80%)". */
+	static FText FormatPartName(ERoadsideVehicleMountType PartType, float Condition);
+	static float GetPartMass(ERoadsideVehicleMountType PartType);
 
 	/** Name for use in prompts, with the condition if the part has one, such as "battery (80%)". */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	FText GetPartDisplayName(ERoadsideVehicleMountType PartType) const;
 
-	/** Gets a part's condition from 0 to 100. Returns false if the part has no condition. */
+	/** Gets a part's condition from 0 to 100. Returns false if the part has none or took it along when removed. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	bool GetPartCondition(ERoadsideVehicleMountType PartType, float& OutCondition) const;
 
-	/** Sets a part's condition, clamped from 0 to 100. Returns false if the part has no condition. */
+	/** Sets a part's condition, clamped from 0 to 100. Returns false if the part has none or took it along when removed. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool SetPartCondition(ERoadsideVehicleMountType PartType, float NewCondition);
 
@@ -156,7 +169,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> BatteryPart;
 
-	/** Battery condition from 0 (dead) to 100 (new). Kept while the battery is removed. */
+	/** Battery condition from 0 (dead) to 100 (new). Goes with the battery when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float BatteryCondition = 80.0f;
 
@@ -288,15 +301,13 @@ private:
 	/** The chassis mesh for wheels, or the matching mount for body panels. */
 	USceneComponent* GetPartParent(const FVehiclePart& Part) const;
 	bool IsParkedAndUnoccupied() const;
+	bool HasPartCondition(const FVehiclePart& Part) const;
 	/** Whether the part covering this one, such as the bonnet, has been removed. */
 	bool IsPartUncovered(const FVehiclePart& Part) const;
 	/** Finds clear ground in front of or beside the engine bay for a removed part. */
 	bool FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const;
 	bool IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 	void SetPartInstalledCollision(UStaticMeshComponent* Component);
-	void DetachPart(UStaticMeshComponent* Component, float MassKg, const FVector& Velocity);
-	/** Where a carried part sits relative to its carrier: low enough to see over, longest side across. */
-	static FTransform GetCarryTransform(const UStaticMeshComponent* Component);
 	UChaosVehicleWheel* FindChaosWheel(int32 WheelIndex) const;
 	/** Disables a missing wheel in Chaos, or restores its configured values. */
 	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);

@@ -468,6 +468,14 @@ A car without a changed value should show 80%.
 5. Remove the battery again and leave it on the ground. Fit the bonnet, then carry the battery to the front. The prompt should say **Remove the bonnet first**.
 6. Remove a wheel and a door, carry each one away and back, and fit them. The car should sit level and drive normally.
 
+## Check spare batteries
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and set **Battery Condition** under **Vehicle > Mechanical** to 0. Drag `/Game/Vehicle/Prototype/BP_SpareBattery` onto the road a few metres from the car, just above the ground. Set its **Condition** to 60. Do not save the map.
+2. Press **Play**. Get in and check the prompt shows **Battery dead**, then get out and remove the bonnet.
+3. Pick up the spare and carry it to the engine bay. The prompt should say **Remove the battery (0%) first**. Put the spare down.
+4. Remove the dead battery, carry it away and put it down. Fit the spare. The prompt should then show **battery (60%)** and the car should drive.
+5. Optional: stop, drag a second `BP_RoadsideHatchback` into the level and play again. Move a battery from one car to the other. Its percentage should go with it.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

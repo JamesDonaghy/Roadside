@@ -17,6 +17,7 @@ class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class URoadsideVehiclePrompt;
 class ARoadsideHatchback;
+class ARoadsideVehiclePart;
 enum class ERoadsideVehicleMountType : uint8;
 struct FInputActionValue;
 
@@ -106,12 +107,20 @@ private:
 	void ReleaseVehicleInteract();
 	void ResetVehicleInteract();
 	ARoadsideHatchback* FindNearbyVehicle() const;
-	/** Finds the part under the crosshair: fitted to a nearby vehicle, or lying loose anywhere in reach. */
-	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const;
-	/** Vehicle the carried part belongs to, or null when the hands are free. */
+	/**
+	 * Finds the part under the crosshair: fitted to a nearby vehicle, or lying loose anywhere in reach.
+	 * Returns the vehicle it belongs to, or null with OutLoosePart set if it belongs to none.
+	 */
+	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType, ARoadsideVehiclePart*& OutLoosePart) const;
+	/** Vehicle the carried part belongs to, or null when not carrying such a part. */
 	ARoadsideHatchback* GetCarriedPartVehicle() const;
-	/** Whether the player stands at the carried part's place on its vehicle and faces it. */
-	bool IsAtCarriedPartPlace() const;
+	/** The carried part if it belongs to no vehicle, or null. */
+	ARoadsideVehiclePart* GetCarriedLoosePart() const;
+	bool IsCarryingPart() const;
+	/** Whether the player stands at this part's place on the vehicle and faces it. */
+	bool IsAtPartPlace(const ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType) const;
+	/** Vehicle at which the carried part would go, even if something is in its way, or null. */
+	ARoadsideHatchback* FindCarriedPartPlace() const;
 	void FitOrPutDownCarriedPart();
 	void UpdateVehiclePrompt();
 	void ClearVehiclePrompt();
@@ -131,6 +140,7 @@ private:
 	/** The part last picked up. It may since have been fitted or put down. */
 	TWeakObjectPtr<ARoadsideHatchback> CarriedPartVehicle;
 	ERoadsideVehicleMountType CarriedPartType{};
+	TWeakObjectPtr<ARoadsideVehiclePart> CarriedLoosePart;
 	
 
 public:
