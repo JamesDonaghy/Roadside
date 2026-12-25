@@ -20,6 +20,27 @@
 #include "RoadsideVehiclePrompt.h"
 #include "TimerManager.h"
 
+namespace
+{
+	bool CanReattachPart(const ARoadsideHatchback& Vehicle, ERoadsideVehicleMountType PartType)
+	{
+		switch (PartType)
+		{
+		case ERoadsideVehicleMountType::Bonnet: return Vehicle.CanReattachBonnet();
+		case ERoadsideVehicleMountType::FrontLeftDoor: return Vehicle.CanReattachFrontLeftDoor();
+		case ERoadsideVehicleMountType::FrontRightDoor: return Vehicle.CanReattachFrontRightDoor();
+		case ERoadsideVehicleMountType::RearLeftDoor: return Vehicle.CanReattachRearLeftDoor();
+		case ERoadsideVehicleMountType::RearRightDoor: return Vehicle.CanReattachRearRightDoor();
+		case ERoadsideVehicleMountType::RearHatch: return Vehicle.CanReattachRearHatch();
+		case ERoadsideVehicleMountType::FrontLeftWheel: return Vehicle.CanReattachFrontLeftWheel();
+		case ERoadsideVehicleMountType::FrontRightWheel: return Vehicle.CanReattachFrontRightWheel();
+		case ERoadsideVehicleMountType::RearLeftWheel: return Vehicle.CanReattachRearLeftWheel();
+		case ERoadsideVehicleMountType::RearRightWheel: return Vehicle.CanReattachRearRightWheel();
+		default: return false;
+		}
+	}
+}
+
 ARoadsideCharacter::ARoadsideCharacter()
 {
 	// Set size for collision capsule
@@ -79,7 +100,9 @@ void ARoadsideCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 				FModifyContextOptions Options;
 				Options.bIgnoreAllPressedKeysUntilRelease = true;
 				VehicleInputSubsystem->AddMappingContext(VehicleInteractContext, 1, Options);
-				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideCharacter::InteractWithVehicle);
+				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Started, this, &ARoadsideCharacter::StartVehicleInteract);
+				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Triggered, this, &ARoadsideCharacter::HoldVehicleInteract);
+				EnhancedInputComponent->BindAction(VehicleInteractAction, ETriggerEvent::Completed, this, &ARoadsideCharacter::ReleaseVehicleInteract);
 				VehiclePrompt = URoadsideVehiclePrompt::CreateFor(PlayerController);
 				if (VehiclePrompt)
 				{
@@ -95,108 +118,162 @@ void ARoadsideCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	}
 }
 
-void ARoadsideCharacter::InteractWithVehicle()
+void ARoadsideCharacter::StartVehicleInteract()
 {
 	UE_LOG(LogRoadside, Verbose, TEXT("Vehicle interaction pressed by %s"), *GetName());
+	ResetVehicleInteract();
 	if (!HasAuthority() || !GetController())
 	{
 		return;
 	}
 
-	ERoadsideVehicleMountType PanelType;
-	if (ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PanelType))
+	ERoadsideVehicleMountType PartType;
+	if (ARoadsideHatchback* Vehicle = FindTargetedVehiclePanel(PartType))
 	{
-		if (PanelType == ERoadsideVehicleMountType::FrontLeftDoor)
+		if (CanReattachPart(*Vehicle, PartType))
 		{
-			if (Vehicle->CanReattachFrontLeftDoor())
-			{
-				Vehicle->ReattachFrontLeftDoor();
-			}
-			else
-			{
-				Vehicle->RemoveFrontLeftDoor();
-			}
+			// Leave nothing pending, so holding on does not remove the part again.
+			ToggleVehiclePart(Vehicle, PartType);
+			return;
 		}
-		else if (PanelType == ERoadsideVehicleMountType::FrontRightDoor)
-		{
-			if (Vehicle->CanReattachFrontRightDoor())
-			{
-				Vehicle->ReattachFrontRightDoor();
-			}
-			else
-			{
-				Vehicle->RemoveFrontRightDoor();
-			}
-		}
-		else if (PanelType == ERoadsideVehicleMountType::RearLeftDoor)
-		{
-			if (Vehicle->CanReattachRearLeftDoor())
-			{
-				Vehicle->ReattachRearLeftDoor();
-			}
-			else
-			{
-				Vehicle->RemoveRearLeftDoor();
-			}
-		}
-		else if (PanelType == ERoadsideVehicleMountType::RearRightDoor)
-		{
-			if (Vehicle->CanReattachRearRightDoor())
-			{
-				Vehicle->ReattachRearRightDoor();
-			}
-			else
-			{
-				Vehicle->RemoveRearRightDoor();
-			}
-		}
-		else if (PanelType == ERoadsideVehicleMountType::RearHatch)
-		{
-			if (Vehicle->CanReattachRearHatch())
-			{
-				Vehicle->ReattachRearHatch();
-			}
-			else
-			{
-				Vehicle->RemoveRearHatch();
-			}
-		}
-		else if (PanelType == ERoadsideVehicleMountType::FrontLeftWheel)
-		{
-			if (Vehicle->CanReattachFrontLeftWheel())
-			{
-				Vehicle->ReattachFrontLeftWheel();
-			}
-			else
-			{
-				Vehicle->RemoveFrontLeftWheel();
-			}
-		}
-		else if (PanelType == ERoadsideVehicleMountType::FrontRightWheel)
-		{
-			Vehicle->CanReattachFrontRightWheel() ? Vehicle->ReattachFrontRightWheel() : Vehicle->RemoveFrontRightWheel();
-		}
-		else if (PanelType == ERoadsideVehicleMountType::RearLeftWheel)
-		{
-			Vehicle->CanReattachRearLeftWheel() ? Vehicle->ReattachRearLeftWheel() : Vehicle->RemoveRearLeftWheel();
-		}
-		else if (PanelType == ERoadsideVehicleMountType::RearRightWheel)
-		{
-			Vehicle->CanReattachRearRightWheel() ? Vehicle->ReattachRearRightWheel() : Vehicle->RemoveRearRightWheel();
-		}
-		else if (Vehicle->CanReattachBonnet())
-		{
-			Vehicle->ReattachBonnet();
-		}
-		else
-		{
-			Vehicle->RemoveBonnet();
-		}
+		HeldPartVehicle = Vehicle;
+		HeldPartType = PartType;
+	}
+	VehicleInteractStartTime = GetWorld()->GetTimeSeconds();
+	bVehicleInteractPending = true;
+}
+
+void ARoadsideCharacter::HoldVehicleInteract()
+{
+	ARoadsideHatchback* Vehicle = HeldPartVehicle.Get();
+	if (!bVehicleInteractPending || !Vehicle)
+	{
+		return;
+	}
+
+	// Looking away cancels the whole press, so letting go afterwards does nothing.
+	ERoadsideVehicleMountType PartType;
+	if (FindTargetedVehiclePanel(PartType) != Vehicle || PartType != HeldPartType)
+	{
+		ResetVehicleInteract();
+		return;
+	}
+	if (GetWorld()->GetTimeSeconds() - VehicleInteractStartTime >= VehiclePartRemoveHoldTime)
+	{
+		ResetVehicleInteract();
+		ToggleVehiclePart(Vehicle, PartType);
+		UpdateVehiclePrompt();
+	}
+}
+
+void ARoadsideCharacter::ReleaseVehicleInteract()
+{
+	const bool bShouldEnter = bVehicleInteractPending;
+	ResetVehicleInteract();
+	if (!bShouldEnter || !HasAuthority() || !GetController())
+	{
 		return;
 	}
 	if (ARoadsideHatchback* Vehicle = FindNearbyVehicle())
 	{
 		Vehicle->EnterVehicle(this);
+	}
+}
+
+void ARoadsideCharacter::ResetVehicleInteract()
+{
+	bVehicleInteractPending = false;
+	HeldPartVehicle.Reset();
+	HeldPartType = ERoadsideVehicleMountType::None;
+}
+
+void ARoadsideCharacter::ToggleVehiclePart(ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType)
+{
+	if (PartType == ERoadsideVehicleMountType::FrontLeftDoor)
+	{
+		if (Vehicle->CanReattachFrontLeftDoor())
+		{
+			Vehicle->ReattachFrontLeftDoor();
+		}
+		else
+		{
+			Vehicle->RemoveFrontLeftDoor();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::FrontRightDoor)
+	{
+		if (Vehicle->CanReattachFrontRightDoor())
+		{
+			Vehicle->ReattachFrontRightDoor();
+		}
+		else
+		{
+			Vehicle->RemoveFrontRightDoor();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::RearLeftDoor)
+	{
+		if (Vehicle->CanReattachRearLeftDoor())
+		{
+			Vehicle->ReattachRearLeftDoor();
+		}
+		else
+		{
+			Vehicle->RemoveRearLeftDoor();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::RearRightDoor)
+	{
+		if (Vehicle->CanReattachRearRightDoor())
+		{
+			Vehicle->ReattachRearRightDoor();
+		}
+		else
+		{
+			Vehicle->RemoveRearRightDoor();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::RearHatch)
+	{
+		if (Vehicle->CanReattachRearHatch())
+		{
+			Vehicle->ReattachRearHatch();
+		}
+		else
+		{
+			Vehicle->RemoveRearHatch();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::FrontLeftWheel)
+	{
+		if (Vehicle->CanReattachFrontLeftWheel())
+		{
+			Vehicle->ReattachFrontLeftWheel();
+		}
+		else
+		{
+			Vehicle->RemoveFrontLeftWheel();
+		}
+	}
+	else if (PartType == ERoadsideVehicleMountType::FrontRightWheel)
+	{
+		Vehicle->CanReattachFrontRightWheel() ? Vehicle->ReattachFrontRightWheel() : Vehicle->RemoveFrontRightWheel();
+	}
+	else if (PartType == ERoadsideVehicleMountType::RearLeftWheel)
+	{
+		Vehicle->CanReattachRearLeftWheel() ? Vehicle->ReattachRearLeftWheel() : Vehicle->RemoveRearLeftWheel();
+	}
+	else if (PartType == ERoadsideVehicleMountType::RearRightWheel)
+	{
+		Vehicle->CanReattachRearRightWheel() ? Vehicle->ReattachRearRightWheel() : Vehicle->RemoveRearRightWheel();
+	}
+	else if (Vehicle->CanReattachBonnet())
+	{
+		Vehicle->ReattachBonnet();
+	}
+	else
+	{
+		Vehicle->RemoveBonnet();
 	}
 }
 
@@ -253,61 +330,61 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontLeftDoor()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontLeftDoor", "[E] Reattach front left door")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftDoor", "[E] Remove front left door"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftDoor", "[E] Enter vehicle\n[Hold E] Remove front left door"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::FrontRightDoor)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontRightDoor()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontRightDoor", "[E] Reattach front right door")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontRightDoor", "[E] Remove front right door"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontRightDoor", "[E] Enter vehicle\n[Hold E] Remove front right door"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::RearLeftDoor)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearLeftDoor()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearLeftDoor", "[E] Reattach rear left door")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveRearLeftDoor", "[E] Remove rear left door"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearLeftDoor", "[E] Enter vehicle\n[Hold E] Remove rear left door"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::RearRightDoor)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearRightDoor()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearRightDoor", "[E] Reattach rear right door")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveRearRightDoor", "[E] Remove rear right door"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearRightDoor", "[E] Enter vehicle\n[Hold E] Remove rear right door"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::RearHatch)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearHatch()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearHatch", "[E] Reattach rear hatch")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveRearHatch", "[E] Remove rear hatch"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearHatch", "[E] Enter vehicle\n[Hold E] Remove rear hatch"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::FrontLeftWheel)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontLeftWheel()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontLeftWheel", "[E] Reattach front left wheel")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftWheel", "[E] Remove front left wheel"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontLeftWheel", "[E] Enter vehicle\n[Hold E] Remove front left wheel"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::FrontRightWheel)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachFrontRightWheel()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachFrontRightWheel", "[E] Reattach front right wheel")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontRightWheel", "[E] Remove front right wheel"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveFrontRightWheel", "[E] Enter vehicle\n[Hold E] Remove front right wheel"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::RearLeftWheel)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearLeftWheel()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearLeftWheel", "[E] Reattach rear left wheel")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveRearLeftWheel", "[E] Remove rear left wheel"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearLeftWheel", "[E] Enter vehicle\n[Hold E] Remove rear left wheel"));
 			}
 			else if (PanelType == ERoadsideVehicleMountType::RearRightWheel)
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachRearRightWheel()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachRearRightWheel", "[E] Reattach rear right wheel")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveRearRightWheel", "[E] Remove rear right wheel"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveRearRightWheel", "[E] Enter vehicle\n[Hold E] Remove rear right wheel"));
 			}
 			else
 			{
 				VehiclePrompt->SetPrompt(Vehicle->CanReattachBonnet()
 					? NSLOCTEXT("RoadsideVehicle", "ReattachBonnet", "[E] Reattach bonnet")
-					: NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Remove bonnet"));
+					: NSLOCTEXT("RoadsideVehicle", "RemoveBonnet", "[E] Enter vehicle\n[Hold E] Remove bonnet"));
 			}
 		}
 		else
@@ -329,6 +406,7 @@ void ARoadsideCharacter::ClearVehiclePrompt()
 
 void ARoadsideCharacter::RemoveVehicleInteractionMapping()
 {
+	ResetVehicleInteract();
 	ClearVehiclePrompt();
 	if (VehicleInputSubsystem.IsValid() && VehicleInteractContext)
 	{

@@ -61,6 +61,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category="Input|Vehicle")
 	TObjectPtr<UInputMappingContext> VehicleInteractContext;
+
+	/** Seconds interact must be held on a fitted part to remove it. A shorter press enters the vehicle. */
+	UPROPERTY(EditDefaultsOnly, Category="Input|Vehicle", meta=(ClampMin="0.1", ForceUnits="s"))
+	float VehiclePartRemoveHoldTime = 0.5f;
 	
 public:
 	ARoadsideCharacter();
@@ -97,7 +101,12 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	void InteractWithVehicle();
+	void StartVehicleInteract();
+	void HoldVehicleInteract();
+	void ReleaseVehicleInteract();
+	void ResetVehicleInteract();
+	/** Reattaches the part if it is loose, otherwise removes it. */
+	void ToggleVehiclePart(ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType);
 	ARoadsideHatchback* FindNearbyVehicle() const;
 	ARoadsideHatchback* FindTargetedVehiclePanel(ERoadsideVehicleMountType& OutType) const;
 	void UpdateVehiclePrompt();
@@ -107,6 +116,13 @@ private:
 	TObjectPtr<URoadsideVehiclePrompt> VehiclePrompt;
 	FTimerHandle VehiclePromptTimer;
 	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> VehicleInputSubsystem;
+
+	/** True while a press can still enter the vehicle or remove a part. */
+	bool bVehicleInteractPending = false;
+	double VehicleInteractStartTime = 0.0;
+	/** Fitted part under the crosshair when the press began. Unset if there was none. */
+	TWeakObjectPtr<ARoadsideHatchback> HeldPartVehicle;
+	ERoadsideVehicleMountType HeldPartType{};
 	
 
 public:

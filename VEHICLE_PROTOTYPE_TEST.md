@@ -1,5 +1,7 @@
 # Hatchback prototype — run and test
 
+> **Current controls:** hold **E** to remove a fitted part. Tap **E** to enter the car, or to reattach a loose part. Older sections below that say to press **E** to remove a part were written before this change. You no longer need to aim away from parts to enter.
+
 ## Open the game
 
 1. Close Unreal Editor if it is open. In Visual Studio 2022, open `Roadside.sln`, select **Development Editor** and **Win64**, then right-click the `Roadside` project and choose **Build**.
@@ -352,9 +354,21 @@ The editor import and `inspect_hatchback_wheels.py` check passed for both Bluepr
 1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**.
 2. Stand about one metre from the right side of the car. Aim at the upper half of the front right door. The prompt should name the front right door, not the front left. Repeat for the rear right door.
 3. Repeat from the left side, then aim at each wheel, the bonnet and the rear hatch. Each prompt should name the part you are looking at.
-4. Remove and reattach a right door with **E** and confirm the same door moves.
+4. Hold **E** to remove a right door, then tap **E** to reattach it. Confirm the same door moves.
 5. Remove the front right door and aim through the opening at the front left door. With nothing closer in the way, the prompt may name the left door.
 6. Aim away from all parts beside the car. **[E] Enter vehicle** should still appear and work.
+
+## Check tap and hold interaction
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Aim at the front left door. The prompt should show **[E] Enter vehicle** and **[Hold E] Remove front left door**.
+2. Tap **E**. You should enter when you release the key, with the door still fitted. Tap **E** again to exit.
+3. Hold **E** on the door for about half a second. It should come off while the key is held. Keep holding: it should not reattach, and releasing should not enter the car.
+4. Aim at the loose door and hold **E**. It should reattach at once and not come off again until you release and hold again.
+5. Start holding **E** on a door, then look away before it comes off. Nothing should be removed, and releasing should not enter the car.
+6. Repeat the hold and reattach steps on a wheel, the bonnet and the rear hatch.
+7. Aim away from all parts beside the car and tap **E** to enter. Drive, stop and exit.
+
+To adjust the hold time, open the first-person character Blueprint and change **Vehicle Part Remove Hold Time** under **Input > Vehicle**.
 
 ## Source and regeneration
 
