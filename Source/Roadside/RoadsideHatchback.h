@@ -100,6 +100,17 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool CanEngineRun() const;
 
+	/** Whether the engine is on. It stalls as soon as it loses anything it needs. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool IsEngineRunning() const { return bEngineRunning && CanEngineRun(); }
+
+	/** Starts the engine for the current driver. Returns false if it cannot run. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Mechanical")
+	bool StartEngine();
+
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Mechanical")
+	void StopEngine();
+
 	/** Litres per minute currently leaking from the fitted fuel tank. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	float GetFuelLeakPerMinute() const;
@@ -173,7 +184,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
 	float BatteryCondition = 80.0f;
 
-	/** Battery condition lost per minute while someone is in the car. Zero turns draining off. */
+	/** Battery condition lost per minute while the engine runs. Zero turns draining off. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
 	float BatteryDrainPerMinute = 2.0f;
 
@@ -287,6 +298,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> SteeringAction;
 
+	/** Starts or stops the engine. */
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> IgnitionAction;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Vehicle")
 	TObjectPtr<UInputAction> VehicleInteractAction;
 
@@ -320,10 +335,12 @@ private:
 	/** How hard a running engine is working, from idle to 1 at full power. */
 	float GetEngineLoad() const;
 	bool bEngineOverheated = false;
+	bool bEngineRunning = false;
+	void ToggleEngine();
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();
 	float AppliedEnginePowerScale = 1.0f;
-	/** Lets the brake input also select reverse only while the car has power. */
+	/** Lets the brake input also select reverse only while the engine runs. */
 	void UpdateReverseAsBrake();
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);

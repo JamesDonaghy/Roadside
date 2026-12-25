@@ -166,6 +166,11 @@ ARoadsideHatchback::ARoadsideHatchback()
 void ARoadsideHatchback::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bEngineRunning && !CanEngineRun())
+	{
+		// Stay off until restarted, even if the missing part or fuel returns.
+		StopEngine();
+	}
 	DrainBattery(DeltaSeconds);
 	WearAirFilter(DeltaSeconds);
 	UpdateEngineTemperature(DeltaSeconds);
@@ -657,6 +662,10 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		}
 	}
 
+	if (IgnitionAction)
+	{
+		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Started, this, &ARoadsideHatchback::ToggleEngine);
+	}
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetThrottle);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetThrottle);
@@ -691,6 +700,34 @@ bool ARoadsideHatchback::CanEngineRun() const
 	return IsPartFitted(ERoadsideVehicleMountType::Engine) && HasBatteryPower() && HasFuel();
 }
 
+bool ARoadsideHatchback::StartEngine()
+{
+	if (!HasAuthority() || !GetController() || !CanEngineRun())
+	{
+		return false;
+	}
+	bEngineRunning = true;
+	return true;
+}
+
+void ARoadsideHatchback::StopEngine()
+{
+	bEngineRunning = false;
+}
+
+void ARoadsideHatchback::ToggleEngine()
+{
+	if (IsEngineRunning())
+	{
+		StopEngine();
+	}
+	else
+	{
+		StartEngine();
+	}
+	UpdateVehiclePrompt();
+}
+
 float ARoadsideHatchback::GetFuelLeakPerMinute() const
 {
 	// A removed tank leaks on its own.
@@ -703,7 +740,7 @@ void ARoadsideHatchback::UpdateFuel(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		// A damaged tank leaks whether or not the car is in use.
-		const float Used = GetController() && CanEngineRun() ? FuelUsePerMinute * GetEngineLoad() : 0.0f;
+		const float Used = IsEngineRunning() ? FuelUsePerMinute * GetEngineLoad() : 0.0f;
 		FuelLitres = FMath::Max(FuelLitres - (Used + GetFuelLeakPerMinute()) * DeltaSeconds / 60.0f, 0.0f);
 	}
 }
@@ -719,8 +756,7 @@ float ARoadsideHatchback::GetEngineLoad() const
 
 void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
 {
-	// The car counts as running while someone is in it, until ignition exists.
-	if (HasAuthority() && GetController() && HasBatteryPower())
+	if (HasAuthority() && IsEngineRunning())
 	{
 		SetPartCondition(ERoadsideVehicleMountType::Battery, BatteryCondition - BatteryDrainPerMinute * DeltaSeconds / 60.0f);
 	}
@@ -728,9 +764,9 @@ void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
 
 void ARoadsideHatchback::WearAirFilter(float DeltaSeconds)
 {
-	// Only driving draws in dust, so ignore a car standing still or creeping.
+	// Only driving under power draws in dust, so ignore a car standing still or creeping.
 	const bool bMoving = GetMesh()->GetPhysicsLinearVelocity().SizeSquared() > FMath::Square(140.0f);
-	if (HasAuthority() && GetController() && bMoving && IsPartFitted(ERoadsideVehicleMountType::AirFilter))
+	if (HasAuthority() && IsEngineRunning() && bMoving && IsPartFitted(ERoadsideVehicleMountType::AirFilter))
 	{
 		SetPartCondition(ERoadsideVehicleMountType::AirFilter, AirFilterCondition - AirFilterWearPerMinute * DeltaSeconds / 60.0f);
 	}
@@ -749,7 +785,7 @@ float ARoadsideHatchback::GetEnginePowerScale() const
 
 void ARoadsideHatchback::WearEngine(float DeltaSeconds)
 {
-	if (HasAuthority() && GetController() && CanEngineRun() && bEngineOverheated)
+	if (HasAuthority() && IsEngineRunning() && bEngineOverheated)
 	{
 		SetPartCondition(ERoadsideVehicleMountType::Engine, EngineCondition - OverheatedEngineWearPerMinute * DeltaSeconds / 60.0f);
 	}
@@ -772,8 +808,7 @@ void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
 
 	float TargetTemperature = OutsideTemperature;
 	float ChangeTime = EngineHeatingTime * EngineOffTimeScale;
-	// The engine counts as running while someone is in the car, until ignition exists.
-	if (GetController() && CanEngineRun())
+	if (IsEngineRunning())
 	{
 		const float Cooling = IsPartFitted(ERoadsideVehicleMountType::Radiator) ? RadiatorCondition / 100.0f : 0.0f;
 		TargetTemperature = NormalTemperature + UncooledExtraHeat * (1.0f - Cooling) * GetEngineLoad();
@@ -824,14 +859,14 @@ void ARoadsideHatchback::UpdateReverseAsBrake()
 {
 	// Chaos turns the brake input into reverse throttle at a standstill. Without
 	// a running engine it must only brake.
-	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->bReverseAsBrake = CanEngineRun();
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->bReverseAsBrake = IsEngineRunning();
 }
 
 void ARoadsideHatchback::ThrottleInput(const FInputActionValue& Value)
 {
 	UpdateReverseAsBrake();
-	// This runs every frame while held, so losing power or fuel cuts the throttle at once.
-	const float Throttle = CanEngineRun() ? FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f) : 0.0f;
+	// This runs every frame while held, so stopping the engine cuts the throttle at once.
+	const float Throttle = IsEngineRunning() ? FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f) : 0.0f;
 	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(Throttle);
 }
 
@@ -984,7 +1019,17 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 		Lines.Add(NSLOCTEXT("RoadsideVehicle", "EngineOverheating", "Engine overheating"));
 	}
 	FVector ExitPosition;
-	if (FindExitPosition(ExitPosition))
+	const bool bCanExit = FindExitPosition(ExitPosition);
+	if (!IsEngineRunning() && CanEngineRun())
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "StartEngine", "[R] Start engine"));
+	}
+	else if (IsEngineRunning() && bCanExit)
+	{
+		// Keep the view clear while driving.
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "StopEngine", "[R] Stop engine"));
+	}
+	if (bCanExit)
 	{
 		Lines.Add(NSLOCTEXT("RoadsideVehicle", "Exit", "[E] Exit vehicle"));
 	}
@@ -1003,6 +1048,8 @@ void ARoadsideHatchback::ClearVehiclePrompt()
 
 void ARoadsideHatchback::UnPossessed()
 {
+	// Getting out switches the engine off.
+	StopEngine();
 	RemoveVehicleMapping();
 	ClearDrivingInput();
 	Super::UnPossessed();

@@ -15,11 +15,11 @@ def get_or_create(name, asset_class, factory_class):
     return tools.create_asset(name, root, asset_class, factory_class())
 
 
-def make_action(name):
+def make_action(name, value_type=unreal.InputActionValueType.AXIS1D):
     action = get_or_create(name, unreal.InputAction, unreal.InputAction_Factory)
     if not action:
         raise RuntimeError('Could not create ' + name)
-    action.set_editor_property('value_type', unreal.InputActionValueType.AXIS1D)
+    action.set_editor_property('value_type', value_type)
     unreal.EditorAssetLibrary.save_loaded_asset(action, False)
     return action
 
@@ -27,6 +27,7 @@ def make_action(name):
 throttle = make_action('IA_HatchbackThrottle')
 brake = make_action('IA_HatchbackBrakeReverse')
 steer = make_action('IA_HatchbackSteering')
+ignition = make_action('IA_HatchbackIgnition', unreal.InputActionValueType.BOOLEAN)
 context = get_or_create('IMC_Hatchback', unreal.InputMappingContext, unreal.InputMappingContext_Factory)
 if not context:
     raise RuntimeError('Could not create hatchback mapping context')
@@ -35,7 +36,8 @@ if not context:
 context.unmap_all()
 for action, keys in ((throttle, ('W', 'Gamepad_RightTriggerAxis')),
                      (brake, ('S', 'Gamepad_LeftTriggerAxis')),
-                     (steer, ('D', 'A', 'Gamepad_LeftX'))):
+                     (steer, ('D', 'A', 'Gamepad_LeftX')),
+                     (ignition, ('R', 'Gamepad_FaceButton_Top'))):
     for key in keys:
         input_key = unreal.Key()
         input_key.set_editor_property('key_name', unreal.Name(key))
@@ -57,14 +59,15 @@ bp_path = '/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving'
 if not unreal.EditorAssetLibrary.does_asset_exist(bp_path):
     if not unreal.EditorAssetLibrary.duplicate_asset(source_bp, bp_path):
         raise RuntimeError('Could not duplicate the hatchback Blueprint for driving tests')
-bp_class = unreal.EditorAssetLibrary.load_blueprint_class(bp_path)
-if not bp_class:
-    raise RuntimeError('Missing hatchback Blueprint')
-default = unreal.get_default_object(bp_class)
-for name, value in (('vehicle_mapping_context', context), ('throttle_action', throttle),
-                    ('brake_reverse_action', brake), ('steering_action', steer)):
-    default.set_editor_property(name, value)
-bp = unreal.EditorAssetLibrary.load_asset(bp_path)
-if not unreal.EditorAssetLibrary.save_loaded_asset(bp, False):
-    raise RuntimeError('Could not save the driving Blueprint')
+for path in (source_bp, bp_path):
+    bp_class = unreal.EditorAssetLibrary.load_blueprint_class(path)
+    if not bp_class:
+        raise RuntimeError('Missing hatchback Blueprint: ' + path)
+    default = unreal.get_default_object(bp_class)
+    for name, value in (('vehicle_mapping_context', context), ('throttle_action', throttle),
+                        ('brake_reverse_action', brake), ('steering_action', steer),
+                        ('ignition_action', ignition)):
+        default.set_editor_property(name, value)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(unreal.EditorAssetLibrary.load_asset(path), False):
+        raise RuntimeError('Could not save ' + path)
 unreal.log('Roadside hatchback driving input configured')

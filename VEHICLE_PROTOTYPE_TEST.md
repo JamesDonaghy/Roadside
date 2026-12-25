@@ -1,6 +1,6 @@
 # Hatchback prototype — run and test
 
-> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
+> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Once in the car, tap **R** to start the engine before driving. Tap it again to stop. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
 
 ## Open the game
 
@@ -490,6 +490,14 @@ A car without a changed value should show 80%.
 2. Press **Play**, remove the bonnet, pick it up and walk into the middle of the gap.
 3. Tap **E**. You should keep the bonnet and see **No room to put this down** for about two seconds.
 4. Walk out into the open and tap **E**. The bonnet should go down with no message.
+
+## Check starting and stopping the engine
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in. The prompt should show **[R] Start engine**, and **W** and **S** should do nothing.
+2. Tap **R**. The prompt should change to **[R] Stop engine**. Drive and reverse as normal.
+3. Tap **R** while moving. The car should lose power and coast, and still steer and brake. Tap **R** again to carry on.
+4. Stop, get out and get back in. The engine should be off.
+5. Stop playing. Set **Fuel Litres** to 0.05 on the car and play again. Start it and drive until it stalls with **Out of fuel**. **R** should not start it. Do not save the map.
 
 ## Source and regeneration
 
