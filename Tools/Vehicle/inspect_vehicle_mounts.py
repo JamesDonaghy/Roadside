@@ -12,6 +12,7 @@ expected = {
     unreal.RoadsideVehicleMountType.BATTERY: (150, -40, 83.5),
     unreal.RoadsideVehicleMountType.AIR_FILTER: (150, 30, 80),
     unreal.RoadsideVehicleMountType.RADIATOR: (188, 0, 83),
+    unreal.RoadsideVehicleMountType.FUEL_TANK: (-165, 0, 85),
 }
 for name in ['BP_RoadsideHatchback', 'BP_RoadsideHatchbackDriving']:
     cls = unreal.EditorAssetLibrary.load_blueprint_class(root + '/' + name)

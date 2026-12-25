@@ -61,6 +61,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool HasBatteryPower() const;
 
+	/** Whether a fuel tank is fitted and has fuel in it. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool HasFuel() const;
+
+	/** Whether the engine has everything it needs to run. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool CanEngineRun() const;
+
+	/** Litres per minute currently leaking from the fuel tank. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	float GetFuelLeakPerMinute() const;
+
 	/** Whether the engine has overheated and not yet cooled down enough to recover. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool IsEngineOverheated() const { return bEngineOverheated; }
@@ -168,6 +180,30 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
 	float OverheatedEnginePower = 0.25f;
 
+	/** Fuel tank under the rear hatch, attached to FuelTankMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> FuelTankPart;
+
+	/** Fuel tank condition from 0 (badly holed) to 100 (new). Kept while the tank is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float FuelTankCondition = 80.0f;
+
+	/** Fuel in the tank, in litres. Stays in the tank while it is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="40"))
+	float FuelLitres = 30.0f;
+
+	/** Litres used per minute at full throttle. Idling uses a fifth of this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float FuelUsePerMinute = 1.0f;
+
+	/** The tank leaks below this condition. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float FuelLeakCondition = 50.0f;
+
+	/** Litres lost per minute from a tank at 0% condition. Better tanks leak more slowly. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float MaximumFuelLeakPerMinute = 5.0f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -222,6 +258,9 @@ private:
 	void DrainBattery(float DeltaSeconds);
 	void WearAirFilter(float DeltaSeconds);
 	void UpdateEngineTemperature(float DeltaSeconds);
+	void UpdateFuel(float DeltaSeconds);
+	/** How hard a running engine is working, from idle to 1 at full power. */
+	float GetEngineLoad() const;
 	bool bEngineOverheated = false;
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();

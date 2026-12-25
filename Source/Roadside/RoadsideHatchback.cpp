@@ -53,7 +53,8 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
 		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition },
 		{ EType::AirFilter, &ARoadsideHatchback::AirFilterPart, TEXT("AirFilterPart"), NSLOCTEXT("RoadsideVehicle", "AirFilterName", "air filter"), 3.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::AirFilterCondition },
-		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition }
+		{ EType::Radiator, &ARoadsideHatchback::RadiatorPart, TEXT("RadiatorPart"), NSLOCTEXT("RoadsideVehicle", "RadiatorName", "radiator"), 8.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::RadiatorCondition },
+		{ EType::FuelTank, &ARoadsideHatchback::FuelTankPart, TEXT("FuelTankPart"), NSLOCTEXT("RoadsideVehicle", "FuelTankName", "fuel tank"), 12.0f, INDEX_NONE, NAME_None, EType::RearHatch, true, &ARoadsideHatchback::FuelTankCondition }
 	};
 	return Parts;
 }
@@ -128,6 +129,8 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("BatteryMount"), ERoadsideVehicleMountType::Battery, FVector(150, -40, 83.5));
 	AddPanelMount(TEXT("AirFilterMount"), ERoadsideVehicleMountType::AirFilter, FVector(150, 30, 80));
 	AddPanelMount(TEXT("RadiatorMount"), ERoadsideVehicleMountType::Radiator, FVector(188, 0, 83));
+	// The boot floor is level with the surface under the bonnet.
+	AddPanelMount(TEXT("FuelTankMount"), ERoadsideVehicleMountType::FuelTank, FVector(-165, 0, 85));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
 	for (const FVehiclePart& Part : GetVehicleParts())
 	{
@@ -160,6 +163,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	DrainBattery(DeltaSeconds);
 	WearAirFilter(DeltaSeconds);
 	UpdateEngineTemperature(DeltaSeconds);
+	UpdateFuel(DeltaSeconds);
 	UpdateEnginePower();
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
@@ -228,6 +232,11 @@ FText ARoadsideHatchback::GetPartDisplayName(ERoadsideVehicleMountType PartType)
 	if (!GetPartCondition(PartType, Condition))
 	{
 		return Part->DisplayName;
+	}
+	if (PartType == ERoadsideVehicleMountType::FuelTank)
+	{
+		return FText::Format(NSLOCTEXT("RoadsideVehicle", "FuelTankWithFuel", "{0} ({1}%, {2} L)"),
+			Part->DisplayName, FText::AsNumber(FMath::CeilToInt(Condition)), FText::AsNumber(FMath::CeilToInt(FuelLitres)));
 	}
 	// Round up so that only a completely dead part shows 0%.
 	return FText::Format(NSLOCTEXT("RoadsideVehicle", "PartWithCondition", "{0} ({1}%)"),
@@ -366,8 +375,8 @@ void ARoadsideHatchback::DetachPart(UStaticMeshComponent* Component, float MassK
 
 bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const
 {
-	// Chassis-space spots, in order of preference. The player usually stands at
-	// the front of the car, so some of these may be occupied.
+	// Chassis-space spots, in order of preference, mirrored for parts removed
+	// from the back. The player usually stands there, so some may be occupied.
 	const FVector2D Spots[] = {
 		FVector2D(235, 0), FVector2D(235, -60), FVector2D(235, 60), FVector2D(150, -120), FVector2D(150, 120),
 		FVector2D(290, 0), FVector2D(150, -165), FVector2D(150, 165)
@@ -376,11 +385,12 @@ bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Compone
 	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(PartSetDown), false);
 	OutRotation = FRotator(0.0f, GetMesh()->GetComponentRotation().Yaw, 0.0f);
+	const bool bAtBack = GetMesh()->GetComponentTransform().InverseTransformPosition(Component->GetComponentLocation()).X < 0.0f;
 	for (const FVector2D& Spot : Spots)
 	{
 		// Lower the part from bonnet height until it touches something other
 		// than the player or another loose part from this car.
-		const FVector Start = GetMesh()->GetComponentTransform().TransformPosition(FVector(Spot, 90.0f));
+		const FVector Start = GetMesh()->GetComponentTransform().TransformPosition(FVector(bAtBack ? -Spot.X : Spot.X, Spot.Y, 90.0f));
 		const FVector End = Start - FVector(0.0f, 0.0f, 200.0f);
 		FHitResult Hit;
 		if (GetWorld()->SweepSingleByChannel(Hit, Start, End, OutRotation.Quaternion(), ECC_PhysicsBody, Shape, Params)
@@ -552,6 +562,44 @@ bool ARoadsideHatchback::HasBatteryPower() const
 	return IsPartFitted(ERoadsideVehicleMountType::Battery) && BatteryCondition > 0.0f;
 }
 
+bool ARoadsideHatchback::HasFuel() const
+{
+	return IsPartFitted(ERoadsideVehicleMountType::FuelTank) && FuelLitres > 0.0f;
+}
+
+bool ARoadsideHatchback::CanEngineRun() const
+{
+	return HasBatteryPower() && HasFuel();
+}
+
+float ARoadsideHatchback::GetFuelLeakPerMinute() const
+{
+	if (FuelLitres <= 0.0f || FuelTankCondition >= FuelLeakCondition)
+	{
+		return 0.0f;
+	}
+	return MaximumFuelLeakPerMinute * (1.0f - FuelTankCondition / FuelLeakCondition);
+}
+
+void ARoadsideHatchback::UpdateFuel(float DeltaSeconds)
+{
+	if (HasAuthority())
+	{
+		// A damaged tank leaks whether or not it is fitted or the car is in use.
+		const float Used = GetController() && CanEngineRun() ? FuelUsePerMinute * GetEngineLoad() : 0.0f;
+		FuelLitres = FMath::Max(FuelLitres - (Used + GetFuelLeakPerMinute()) * DeltaSeconds / 60.0f, 0.0f);
+	}
+}
+
+float ARoadsideHatchback::GetEngineLoad() const
+{
+	constexpr float IdleLoad = 0.2f;
+	// The brake input also drives the car in reverse.
+	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	const float Throttle = FMath::Max(Movement->GetThrottleInput(), Movement->GetForwardSpeed() < -10.0f ? Movement->GetBrakeInput() : 0.0f);
+	return FMath::Lerp(IdleLoad, 1.0f, Throttle * GetEnginePowerScale());
+}
+
 void ARoadsideHatchback::DrainBattery(float DeltaSeconds)
 {
 	// The car counts as running while someone is in it, until ignition exists.
@@ -588,7 +636,6 @@ void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
 	constexpr float NormalTemperature = 90.0f;
 	// Extra heat at full throttle with no cooling at all.
 	constexpr float UncooledExtraHeat = 70.0f;
-	constexpr float IdleLoad = 0.2f;
 	constexpr float OverheatTemperature = 120.0f;
 	constexpr float RecoverTemperature = 110.0f;
 	// An engine that is off cools more slowly than a running one changes temperature.
@@ -597,14 +644,10 @@ void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
 	float TargetTemperature = OutsideTemperature;
 	float ChangeTime = EngineHeatingTime * EngineOffTimeScale;
 	// The engine counts as running while someone is in the car, until ignition exists.
-	if (GetController() && HasBatteryPower())
+	if (GetController() && CanEngineRun())
 	{
-		// The brake input also drives the car in reverse.
-		UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
-		const float Throttle = FMath::Max(Movement->GetThrottleInput(), Movement->GetForwardSpeed() < -10.0f ? Movement->GetBrakeInput() : 0.0f);
-		const float Load = FMath::Lerp(IdleLoad, 1.0f, Throttle * GetEnginePowerScale());
 		const float Cooling = IsPartFitted(ERoadsideVehicleMountType::Radiator) ? RadiatorCondition / 100.0f : 0.0f;
-		TargetTemperature = NormalTemperature + UncooledExtraHeat * (1.0f - Cooling) * Load;
+		TargetTemperature = NormalTemperature + UncooledExtraHeat * (1.0f - Cooling) * GetEngineLoad();
 		ChangeTime = EngineHeatingTime;
 	}
 	EngineTemperature = FMath::Lerp(TargetTemperature, EngineTemperature, FMath::Exp(-DeltaSeconds / FMath::Max(ChangeTime, 1.0f)));
@@ -627,15 +670,15 @@ void ARoadsideHatchback::UpdateEnginePower()
 void ARoadsideHatchback::UpdateReverseAsBrake()
 {
 	// Chaos turns the brake input into reverse throttle at a standstill. Without
-	// power it must only brake.
-	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->bReverseAsBrake = HasBatteryPower();
+	// a running engine it must only brake.
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->bReverseAsBrake = CanEngineRun();
 }
 
 void ARoadsideHatchback::ThrottleInput(const FInputActionValue& Value)
 {
 	UpdateReverseAsBrake();
-	// This runs every frame while held, so losing power cuts the throttle at once.
-	const float Throttle = HasBatteryPower() ? FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f) : 0.0f;
+	// This runs every frame while held, so losing power or fuel cuts the throttle at once.
+	const float Throttle = CanEngineRun() ? FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f) : 0.0f;
 	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(Throttle);
 }
 
@@ -770,6 +813,14 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	if (!HasBatteryPower())
 	{
 		Lines.Add(IsPartFitted(ERoadsideVehicleMountType::Battery) ? NSLOCTEXT("RoadsideVehicle", "BatteryDead", "Battery dead") : NSLOCTEXT("RoadsideVehicle", "NoBattery", "No battery"));
+	}
+	if (!HasFuel())
+	{
+		Lines.Add(IsPartFitted(ERoadsideVehicleMountType::FuelTank) ? NSLOCTEXT("RoadsideVehicle", "OutOfFuel", "Out of fuel") : NSLOCTEXT("RoadsideVehicle", "NoFuelTank", "No fuel tank"));
+	}
+	else if (GetFuelLeakPerMinute() > 0.0f)
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "FuelLeaking", "Fuel leaking"));
 	}
 	if (bEngineOverheated)
 	{

@@ -435,6 +435,15 @@ A car without a changed value should show 80%.
 5. Stop and wait in the car. After about ten seconds the message should clear and power should return.
 6. Refit the radiator. The car should drive flat out again without overheating.
 
+## Check the fuel tank
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and, under **Vehicle > Mechanical**, set **Fuel Tank Condition** to 0 and **Fuel Litres** to 3. Do not save the map.
+2. Press **Play**, get in and drive. The prompt should show **Fuel leaking**. After about 30 seconds it should change to **Out of fuel** and the car should coast, with steering and brakes still working.
+3. Stop, set both values back (80 and 30) and press **Play** again. There should be no leak message.
+4. Remove the rear hatch, then hold **E** on the tank in the boot. The prompt should show its condition and litres, and the tank should land behind the car.
+5. Get in. The prompt should show **No fuel tank** and the car should not drive or reverse.
+6. Get out, refit the tank and drive. The litres should not have changed while it was off.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

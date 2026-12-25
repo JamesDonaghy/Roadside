@@ -21,7 +21,8 @@ enum class ERoadsideVehicleMountType : uint8
 	RearRightWheel,
 	Battery,
 	AirFilter,
-	Radiator
+	Radiator,
+	FuelTank
 };
 
 /** A chassis-relative attachment transform for a vehicle part. */
