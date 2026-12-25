@@ -377,6 +377,14 @@ To adjust the hold time, open the first-person character Blueprint and change **
 3. Hold **E** to remove each part, then tap **E** to reattach it. It should return to its original position.
 4. Remove one front wheel, enter and try to drive slowly. Exit, reattach it and check driving, steering and braking return to normal. Repeat with a rear wheel.
 
+## Check the car drops without a wheel
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Wait a few seconds for the car to settle.
+2. Hold **E** on a front wheel. That corner should drop as the wheel comes off, without the car bouncing or flipping.
+3. Aim at the loose wheel and tap **E**. The car should rise and settle level.
+4. Repeat for the other wheels, then with two wheels off together.
+5. With all wheels refitted, enter and drive. Steering, braking and ride height should be normal.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

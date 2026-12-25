@@ -323,6 +323,10 @@ void ARoadsideHatchback::SetChaosWheelInstalled(int32 WheelIndex, bool bInstalle
 	Movement->SetAffectedBySteering(WheelIndex, bInstalled && Wheel->bAffectedBySteering);
 	Movement->SetAffectedByBrake(WheelIndex, bInstalled && Wheel->bAffectedByBrake);
 	Movement->SetAffectedByHandbrake(WheelIndex, bInstalled && Wheel->bAffectedByHandbrake);
+	// A parked car sleeps and would stay level without the wheel. Wake the body
+	// directly: Movement->SetSleeping(false) keeps the sleep counter, so Chaos
+	// puts the car straight back to sleep.
+	GetMesh()->WakeAllRigidBodies();
 }
 
 void ARoadsideHatchback::SetPartInstalledCollision(UStaticMeshComponent* Component)
