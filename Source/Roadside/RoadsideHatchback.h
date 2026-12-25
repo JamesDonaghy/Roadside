@@ -62,10 +62,6 @@ protected:
 	virtual void UnPossessed() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Panel attachment transforms in chassis space. */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mounts")
-	TArray<TObjectPtr<URoadsideVehicleMountComponent>> BodyPanelMounts;
-
 	/** Separate visual bonnet attached to BonnetMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Panels")
 	TObjectPtr<UStaticMeshComponent> BonnetPanel;
@@ -103,6 +99,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Wheels")
 	TObjectPtr<UStaticMeshComponent> RearRightWheelVisual;
+
+	/** Battery under the bonnet, attached to BatteryMount. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> BatteryPart;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -144,6 +144,10 @@ private:
 	/** The chassis mesh for wheels, or the matching mount for body panels. */
 	USceneComponent* GetPartParent(const FVehiclePart& Part) const;
 	bool IsParkedAndUnoccupied() const;
+	/** Whether the part covering this one, such as the bonnet, has been removed. */
+	bool IsPartUncovered(const FVehiclePart& Part) const;
+	/** Finds clear ground in front of or beside the engine bay for a removed part. */
+	bool FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const;
 	bool IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 	void SetPartInstalledCollision(UStaticMeshComponent* Component);
 	void DetachPart(UStaticMeshComponent* Component, float MassKg);

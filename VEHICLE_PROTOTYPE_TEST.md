@@ -385,6 +385,15 @@ To adjust the hold time, open the first-person character Blueprint and change **
 4. Repeat for the other wheels, then with two wheels off together.
 5. With all wheels refitted, enter and drive. Steering, braking and ride height should be normal.
 
+## Check the battery
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. With the bonnet fitted, aim at it. The prompt should name the bonnet, never the battery.
+2. Remove the bonnet and aim at the battery in the engine bay. The prompt should show **[Hold E] Remove battery**.
+3. Hold **E**. The battery should appear on the ground in front of the car, or to one side if you are standing in the way.
+4. Aim at it and tap **E** to refit it. Remove it again, refit the bonnet and check the battery cannot be refitted until the bonnet is off.
+5. Drive with and without the battery. It should make no difference yet.
+6. Remove a wheel and refit it about half a second later, several times. The car should always rise again.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

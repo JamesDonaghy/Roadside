@@ -29,6 +29,10 @@ struct ARoadsideHatchback::FVehiclePart
 	/** Wheels only. Panels attach to the mount matching their type. */
 	int32 WheelIndex = INDEX_NONE;
 	FName WheelBone;
+	/** Part that must be removed before this one can be reached. */
+	ERoadsideVehicleMountType CoveredBy = ERoadsideVehicleMountType::None;
+	/** Places the removed part beside the car instead of dropping it inside the body. */
+	bool bSetDownBesideCar = false;
 };
 
 TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicleParts()
@@ -44,7 +48,8 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::FrontLeftWheel, &ARoadsideHatchback::FrontLeftWheelVisual, TEXT("FrontLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontLeftWheelName", "front left wheel"), 18.0f, 0, TEXT("wheel_fl") },
 		{ EType::FrontRightWheel, &ARoadsideHatchback::FrontRightWheelVisual, TEXT("FrontRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontRightWheelName", "front right wheel"), 18.0f, 1, TEXT("wheel_fr") },
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
-		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") }
+		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
+		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true }
 	};
 	return Parts;
 }
@@ -108,7 +113,6 @@ ARoadsideHatchback::ARoadsideHatchback()
 		Mount->SetupAttachment(GetMesh());
 		Mount->SetRelativeLocation(Location);
 		Mount->SetMountType(Type);
-		BodyPanelMounts.Add(Mount);
 	};
 	AddPanelMount(TEXT("FrontLeftDoorMount"), ERoadsideVehicleMountType::FrontLeftDoor, FVector(23, -75, 110));
 	AddPanelMount(TEXT("FrontRightDoorMount"), ERoadsideVehicleMountType::FrontRightDoor, FVector(23, 75, 110));
@@ -116,6 +120,8 @@ ARoadsideHatchback::ARoadsideHatchback()
 	AddPanelMount(TEXT("RearRightDoorMount"), ERoadsideVehicleMountType::RearRightDoor, FVector(-90, 75, 110));
 	AddPanelMount(TEXT("BonnetMount"), ERoadsideVehicleMountType::Bonnet, FVector(145, 0, 101));
 	AddPanelMount(TEXT("RearHatchMount"), ERoadsideVehicleMountType::RearHatch, FVector(-173, 0, 119));
+	// The battery's centre, resting on the flat surface under the bonnet.
+	AddPanelMount(TEXT("BatteryMount"), ERoadsideVehicleMountType::Battery, FVector(150, -40, 83.5));
 	// Chaos suspension and wheel traces remain responsible for driving physics.
 	for (const FVehiclePart& Part : GetVehicleParts())
 	{
@@ -176,9 +182,12 @@ URoadsideVehicleMountComponent* ARoadsideHatchback::FindVehicleMount(ERoadsideVe
 	{
 		return nullptr;
 	}
-	for (URoadsideVehicleMountComponent* Mount : BodyPanelMounts)
+	// Search the components rather than a saved list, which would miss mounts
+	// added after a Blueprint or map was last saved.
+	TInlineComponentArray<URoadsideVehicleMountComponent*> Mounts(this);
+	for (URoadsideVehicleMountComponent* Mount : Mounts)
 	{
-		if (Mount && Mount->GetMountType() == MountType)
+		if (Mount->GetMountType() == MountType)
 		{
 			return Mount;
 		}
@@ -218,10 +227,17 @@ bool ARoadsideHatchback::IsParkedAndUnoccupied() const
 	return IsAvailableForEntry() && GetMesh()->GetPhysicsLinearVelocity().SizeSquared() < FMath::Square(50.0f);
 }
 
+bool ARoadsideHatchback::IsPartUncovered(const FVehiclePart& Part) const
+{
+	const FVehiclePart* Cover = FindVehiclePart(Part.CoveredBy);
+	const UStaticMeshComponent* CoverComponent = Cover ? (this->*Cover->Component).Get() : nullptr;
+	return !CoverComponent || !CoverComponent->GetAttachParent();
+}
+
 bool ARoadsideHatchback::CanRemovePart(ERoadsideVehicleMountType PartType) const
 {
 	const FVehiclePart* Part = FindVehiclePart(PartType);
-	if (!Part || !IsParkedAndUnoccupied())
+	if (!Part || !IsParkedAndUnoccupied() || !IsPartUncovered(*Part))
 	{
 		return false;
 	}
@@ -234,7 +250,7 @@ bool ARoadsideHatchback::CanRemovePart(ERoadsideVehicleMountType PartType) const
 bool ARoadsideHatchback::CanReattachPart(ERoadsideVehicleMountType PartType) const
 {
 	const FVehiclePart* Part = FindVehiclePart(PartType);
-	if (!Part || !IsParkedAndUnoccupied())
+	if (!Part || !IsParkedAndUnoccupied() || !IsPartUncovered(*Part))
 	{
 		return false;
 	}
@@ -304,6 +320,33 @@ void ARoadsideHatchback::DetachPart(UStaticMeshComponent* Component, float MassK
 	Component->SetPhysicsLinearVelocity(Velocity);
 }
 
+bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const
+{
+	// Chassis-space spots, in order of preference. The player usually stands at
+	// the front of the car, so some of these may be occupied.
+	const FVector2D Spots[] = {
+		FVector2D(235, 0), FVector2D(235, -60), FVector2D(235, 60), FVector2D(150, -120), FVector2D(150, 120)
+	};
+	const FVector Extent = Component->GetStaticMesh()->GetBounds().BoxExtent * Component->GetComponentScale().GetAbs();
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(PartSetDown), false);
+	OutRotation = FRotator(0.0f, GetMesh()->GetComponentRotation().Yaw, 0.0f);
+	for (const FVector2D& Spot : Spots)
+	{
+		// Lower the part from bonnet height until it touches something.
+		const FVector Start = GetMesh()->GetComponentTransform().TransformPosition(FVector(Spot, 90.0f));
+		const FVector End = Start - FVector(0.0f, 0.0f, 200.0f);
+		FHitResult Hit;
+		if (GetWorld()->SweepSingleByChannel(Hit, Start, End, OutRotation.Quaternion(), ECC_PhysicsBody, Shape, Params)
+			&& !Hit.bStartPenetrating && !Cast<APawn>(Hit.GetActor()))
+		{
+			OutLocation = Hit.Location;
+			return true;
+		}
+	}
+	return false;
+}
+
 UChaosVehicleWheel* ARoadsideHatchback::FindChaosWheel(int32 WheelIndex) const
 {
 	const UChaosWheeledVehicleMovementComponent* Movement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
@@ -323,9 +366,11 @@ void ARoadsideHatchback::SetChaosWheelInstalled(int32 WheelIndex, bool bInstalle
 	Movement->SetAffectedBySteering(WheelIndex, bInstalled && Wheel->bAffectedBySteering);
 	Movement->SetAffectedByBrake(WheelIndex, bInstalled && Wheel->bAffectedByBrake);
 	Movement->SetAffectedByHandbrake(WheelIndex, bInstalled && Wheel->bAffectedByHandbrake);
-	// A parked car sleeps and would stay level without the wheel. Wake the body
-	// directly: Movement->SetSleeping(false) keeps the sleep counter, so Chaos
-	// puts the car straight back to sleep.
+	// A parked car sleeps and would not react to the wheel changing. Chaos only
+	// resets its sleep counter when it sees a sleeping body wake, so sleep first
+	// in case the car is awake but about to sleep, then wake the body directly.
+	// Movement->SetSleeping(false) would skip that reset.
+	Movement->SetSleeping(true);
 	GetMesh()->WakeAllRigidBodies();
 }
 
@@ -352,7 +397,14 @@ bool ARoadsideHatchback::RemovePart(ERoadsideVehicleMountType PartType)
 		}
 		SetChaosWheelInstalled(Part.WheelIndex, false);
 	}
-	DetachPart(this->*Part.Component, Part.MassKg);
+	UStaticMeshComponent* Component = this->*Part.Component;
+	FVector SetDownLocation;
+	FRotator SetDownRotation;
+	if (Part.bSetDownBesideCar && FindSetDownLocation(Component, SetDownLocation, SetDownRotation))
+	{
+		Component->SetWorldLocationAndRotation(SetDownLocation, SetDownRotation);
+	}
+	DetachPart(Component, Part.MassKg);
 	return true;
 }
 

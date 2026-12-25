@@ -4,7 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "RoadsideVehicleMountComponent.generated.h"
 
-/** Identifies the body panel intended for a vehicle mount. */
+/** Identifies a removable vehicle part and its mount. */
 UENUM(BlueprintType)
 enum class ERoadsideVehicleMountType : uint8
 {
@@ -18,7 +18,8 @@ enum class ERoadsideVehicleMountType : uint8
 	FrontLeftWheel,
 	FrontRightWheel,
 	RearLeftWheel,
-	RearRightWheel
+	RearRightWheel,
+	Battery
 };
 
 /** A chassis-relative attachment transform for a vehicle part. */
