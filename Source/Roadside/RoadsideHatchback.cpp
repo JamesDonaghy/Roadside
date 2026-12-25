@@ -33,6 +33,8 @@ struct ARoadsideHatchback::FVehiclePart
 	ERoadsideVehicleMountType CoveredBy = ERoadsideVehicleMountType::None;
 	/** Places the removed part beside the car instead of dropping it inside the body. */
 	bool bSetDownBesideCar = false;
+	/** Condition from 0 to 100, for parts that have one. */
+	float ARoadsideHatchback::* Condition = nullptr;
 };
 
 TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicleParts()
@@ -49,7 +51,7 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 		{ EType::FrontRightWheel, &ARoadsideHatchback::FrontRightWheelVisual, TEXT("FrontRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontRightWheelName", "front right wheel"), 18.0f, 1, TEXT("wheel_fr") },
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
 		{ EType::RearRightWheel, &ARoadsideHatchback::RearRightWheelVisual, TEXT("RearRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearRightWheelName", "rear right wheel"), 18.0f, 3, TEXT("wheel_rr") },
-		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true }
+		{ EType::Battery, &ARoadsideHatchback::BatteryPart, TEXT("BatteryPart"), NSLOCTEXT("RoadsideVehicle", "BatteryName", "battery"), 15.0f, INDEX_NONE, NAME_None, EType::Bonnet, true, &ARoadsideHatchback::BatteryCondition }
 	};
 	return Parts;
 }
@@ -207,10 +209,44 @@ const ARoadsideHatchback::FVehiclePart* ARoadsideHatchback::FindVehiclePart(ERoa
 	return nullptr;
 }
 
-FText ARoadsideHatchback::GetPartDisplayName(ERoadsideVehicleMountType PartType)
+FText ARoadsideHatchback::GetPartDisplayName(ERoadsideVehicleMountType PartType) const
 {
 	const FVehiclePart* Part = FindVehiclePart(PartType);
-	return Part ? Part->DisplayName : FText::GetEmpty();
+	if (!Part)
+	{
+		return FText::GetEmpty();
+	}
+	float Condition = 0.0f;
+	if (!GetPartCondition(PartType, Condition))
+	{
+		return Part->DisplayName;
+	}
+	// Round up so that only a completely dead part shows 0%.
+	return FText::Format(NSLOCTEXT("RoadsideVehicle", "PartWithCondition", "{0} ({1}%)"),
+		Part->DisplayName, FText::AsNumber(FMath::CeilToInt(Condition)));
+}
+
+bool ARoadsideHatchback::GetPartCondition(ERoadsideVehicleMountType PartType, float& OutCondition) const
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	if (!Part || !Part->Condition)
+	{
+		OutCondition = 0.0f;
+		return false;
+	}
+	OutCondition = this->*Part->Condition;
+	return true;
+}
+
+bool ARoadsideHatchback::SetPartCondition(ERoadsideVehicleMountType PartType, float NewCondition)
+{
+	const FVehiclePart* Part = FindVehiclePart(PartType);
+	if (!HasAuthority() || !Part || !Part->Condition)
+	{
+		return false;
+	}
+	this->*Part->Condition = FMath::Clamp(NewCondition, 0.0f, 100.0f);
+	return true;
 }
 
 USceneComponent* ARoadsideHatchback::GetPartParent(const FVehiclePart& Part) const

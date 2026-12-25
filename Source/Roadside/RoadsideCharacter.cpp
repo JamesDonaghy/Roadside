@@ -220,7 +220,7 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 		VehiclePrompt->SetPrompt(FText::Format(Vehicle->CanReattachPart(PartType)
 			? NSLOCTEXT("RoadsideVehicle", "ReattachPart", "[E] Reattach {0}")
 			: NSLOCTEXT("RoadsideVehicle", "RemovePart", "[E] Enter vehicle\n[Hold E] Remove {0}"),
-			ARoadsideHatchback::GetPartDisplayName(PartType)));
+			Vehicle->GetPartDisplayName(PartType)));
 	}
 	else
 	{

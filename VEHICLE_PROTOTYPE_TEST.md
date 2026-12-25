@@ -394,6 +394,15 @@ To adjust the hold time, open the first-person character Blueprint and change **
 5. Drive with and without the battery. It should make no difference yet.
 6. Remove a wheel and refit it about half a second later, several times. The car should always rise again.
 
+## Check the battery condition
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select the hatchback and set **Battery Condition** under **Vehicle > Mechanical** to 35. Do not save the map.
+2. Press **Play**, remove the bonnet and aim at the battery. The prompt should show **[Hold E] Remove battery (35%)**.
+3. Remove the battery and aim at it. The prompt should show **[E] Reattach battery (35%)**.
+4. Refit it and check it still shows 35%. Other parts should show no percentage.
+
+A car without a changed value should show 80%.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

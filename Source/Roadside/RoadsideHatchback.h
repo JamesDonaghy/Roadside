@@ -45,9 +45,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool ReattachPart(ERoadsideVehicleMountType PartType);
 
-	/** Name of the part for use in prompts, such as "front left door". */
+	/** Name for use in prompts, with the condition if the part has one, such as "battery (80%)". */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
-	static FText GetPartDisplayName(ERoadsideVehicleMountType PartType);
+	FText GetPartDisplayName(ERoadsideVehicleMountType PartType) const;
+
+	/** Gets a part's condition from 0 to 100. Returns false if the part has no condition. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
+	bool GetPartCondition(ERoadsideVehicleMountType PartType, float& OutCondition) const;
+
+	/** Sets a part's condition, clamped from 0 to 100. Returns false if the part has no condition. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
+	bool SetPartCondition(ERoadsideVehicleMountType PartType, float NewCondition);
 
 	/** Returns the closest part along the view line, or None if that part is unavailable. */
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
@@ -103,6 +111,10 @@ protected:
 	/** Battery under the bonnet, attached to BatteryMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> BatteryPart;
+
+	/** Battery condition from 0 (dead) to 100 (new). Kept while the battery is removed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	float BatteryCondition = 80.0f;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
