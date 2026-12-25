@@ -530,13 +530,34 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	EnhancedInput->BindAction(SteeringAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetSteering);
 }
 
+bool ARoadsideHatchback::IsBatteryFitted() const
+{
+	return BatteryPart && BatteryPart->GetAttachParent();
+}
+
+bool ARoadsideHatchback::HasBatteryPower() const
+{
+	return IsBatteryFitted() && BatteryCondition > 0.0f;
+}
+
+void ARoadsideHatchback::UpdateReverseAsBrake()
+{
+	// Chaos turns the brake input into reverse throttle at a standstill. Without
+	// power it must only brake.
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->bReverseAsBrake = HasBatteryPower();
+}
+
 void ARoadsideHatchback::ThrottleInput(const FInputActionValue& Value)
 {
-	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f));
+	UpdateReverseAsBrake();
+	// This runs every frame while held, so losing power cuts the throttle at once.
+	const float Throttle = HasBatteryPower() ? FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f) : 0.0f;
+	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetThrottleInput(Throttle);
 }
 
 void ARoadsideHatchback::BrakeReverseInput(const FInputActionValue& Value)
 {
+	UpdateReverseAsBrake();
 	CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->SetBrakeInput(FMath::Clamp(Value.Get<float>(), 0.0f, 1.0f));
 }
 
@@ -657,11 +678,21 @@ bool ARoadsideHatchback::FindExitPosition(FVector& OutPosition) const
 
 void ARoadsideHatchback::UpdateVehiclePrompt()
 {
-	FVector ExitPosition;
-	if (VehiclePrompt)
+	if (!VehiclePrompt)
 	{
-		VehiclePrompt->SetPrompt(FindExitPosition(ExitPosition) ? NSLOCTEXT("RoadsideVehicle", "Exit", "[E] Exit vehicle") : FText::GetEmpty());
+		return;
 	}
+	TArray<FText> Lines;
+	if (!HasBatteryPower())
+	{
+		Lines.Add(IsBatteryFitted() ? NSLOCTEXT("RoadsideVehicle", "BatteryDead", "Battery dead") : NSLOCTEXT("RoadsideVehicle", "NoBattery", "No battery"));
+	}
+	FVector ExitPosition;
+	if (FindExitPosition(ExitPosition))
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "Exit", "[E] Exit vehicle"));
+	}
+	VehiclePrompt->SetPrompt(FText::Join(FText::FromString(TEXT("\n")), Lines));
 }
 
 void ARoadsideHatchback::ClearVehiclePrompt()

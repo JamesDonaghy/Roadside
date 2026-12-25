@@ -391,7 +391,7 @@ To adjust the hold time, open the first-person character Blueprint and change **
 2. Remove the bonnet and aim at the battery in the engine bay. The prompt should show **[Hold E] Remove battery**.
 3. Hold **E**. The battery should appear on the ground in front of the car, or to one side if you are standing in the way.
 4. Aim at it and tap **E** to refit it. Remove it again, refit the bonnet and check the battery cannot be refitted until the bonnet is off.
-5. Drive with and without the battery. It should make no difference yet.
+5. Drive with the battery fitted. The next section covers driving without it.
 6. Remove a wheel and refit it about half a second later, several times. The car should always rise again.
 
 ## Check the battery condition
@@ -402,6 +402,13 @@ To adjust the hold time, open the first-person character Blueprint and change **
 4. Refit it and check it still shows 35%. Other parts should show no percentage.
 
 A car without a changed value should show 80%.
+
+## Check the battery stops the car driving
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Drive with **W**, brake and reverse with **S**. This should feel unchanged.
+2. Get out, remove the bonnet and battery, then get back in. The prompt should show **No battery**. **W** and **S** should not move the car. Steering should still work.
+3. Get out, refit the battery and check the car drives and reverses again.
+4. Stop playing. Set **Battery Condition** to 0 on the placed car and press **Play**. Get in and check the prompt shows **Battery dead** and the car will not drive. Do not save the map.
 
 ## Source and regeneration
 

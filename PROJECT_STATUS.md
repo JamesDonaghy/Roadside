@@ -127,6 +127,8 @@ The aligned prototype rig and physics asset preserve the four wheel positions an
 
 - The battery has a condition from 0 to 100, starting at 80. It can be set per Blueprint or placed car with `BatteryCondition`, and at runtime through `SetPartCondition`. The part list points to the value, so other mechanical parts can add their own. Prompts show it, such as "battery (80%)". The value is stored on the car, which owns its removed parts. It will need to move onto the part itself when parts can be swapped between cars. Nothing drains it and it has no effect on the car yet. The editor build and a simulated session passed. Play in Editor testing remains pending.
 
+- The car now needs a fitted battery with more than 0% condition to drive. Without it, the throttle does nothing and the brake input only brakes, because Chaos would otherwise use it for reverse at a standstill. Steering, entering and exiting still work, and losing power while driving lets the car coast. The driver prompt shows "No battery" or "Battery dead". Any charge above 0% drives normally; weak starting is left for the Stage 6 ignition work. The editor build passed. An automated Play in Editor session with a possessed player and injected input covered driving, braking, reversing, steering and the prompts. A hands-on check remains pending.
+
 ## Current verification
 
 The all-wheel assets and Blueprint defaults are imported and verified. Follow the four-wheel Play in Editor checks in `VEHICLE_PROTOTYPE_TEST.md` to validate removal, reattachment and driving behavior at all four corners before marking this milestone complete.

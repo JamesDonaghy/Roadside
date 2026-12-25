@@ -57,6 +57,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Parts")
 	bool SetPartCondition(ERoadsideVehicleMountType PartType, float NewCondition);
 
+	/** Whether a battery with some charge is fitted. The car cannot drive without it. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool HasBatteryPower() const;
+
 	/** Returns the closest part along the view line, or None if that part is unavailable. */
 	ERoadsideVehicleMountType FindTargetedPanel(const FVector& Start, const FVector& End, const AActor* Observer) const;
 
@@ -166,6 +170,9 @@ private:
 	UChaosVehicleWheel* FindChaosWheel(int32 WheelIndex) const;
 	/** Disables a missing wheel in Chaos, or restores its configured values. */
 	void SetChaosWheelInstalled(int32 WheelIndex, bool bInstalled);
+	bool IsBatteryFitted() const;
+	/** Lets the brake input also select reverse only while the car has power. */
+	void UpdateReverseAsBrake();
 	void ThrottleInput(const FInputActionValue& Value);
 	void BrakeReverseInput(const FInputActionValue& Value);
 	void SteeringInput(const FInputActionValue& Value);
