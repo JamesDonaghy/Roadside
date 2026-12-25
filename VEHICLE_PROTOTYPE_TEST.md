@@ -452,6 +452,13 @@ A car without a changed value should show 80%.
 4. Stop. Select the hatchback, set **Engine Condition** under **Vehicle > Mechanical** to 0 and play. The car should be clearly slower but still drive. Do not save the map.
 5. Set **Engine Condition** back to 80, **Radiator Condition** to 0 and **Engine Heating Time** to 10. Drive flat out until **Engine overheating** shows, then keep going for a minute. Get out and check the engine's prompt: its condition should have dropped by several percent.
 
+## Check crash damage
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Add a cube from **Place Actors > Shapes**, scale it to about 0.5, 4, 4 and stand it on the road well ahead of the car. Do not save the map.
+2. Press **Play** and nudge the wall below 15 km/h. Get out, remove the bonnet and check the radiator's prompt. It should still show 80%.
+3. Hit the wall head-on at about 50 km/h. The radiator's condition should have dropped sharply.
+4. Turn around and reverse into the wall at about 30 km/h. Remove the rear hatch and check the fuel tank. Its condition should have dropped, and the radiator's should not have changed again.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

@@ -92,6 +92,8 @@ protected:
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void UnPossessed() override;
+	virtual void NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiveComponent* OtherComp, bool bSelfMoved,
+		FVector HitLocation, FVector HitNormal, FVector NormalImpulse, const FHitResult& Hit) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	/** Separate visual bonnet attached to BonnetMount. */
@@ -219,6 +221,14 @@ protected:
 	/** Share of engine power left when the engine is worn out. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="1"))
 	float WornEnginePower = 0.5f;
+
+	/** Impacts that change the car's speed by less than this do no damage. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ForceUnits="km/h"))
+	float CrashDamageMinimumSpeed = 15.0f;
+
+	/** Condition lost for each km/h of impact above the minimum. Zero turns crash damage off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float CrashDamagePerKmh = 1.0f;
 
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

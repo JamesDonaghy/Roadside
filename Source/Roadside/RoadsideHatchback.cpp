@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
@@ -502,6 +503,8 @@ bool ARoadsideHatchback::ReattachPart(ERoadsideVehicleMountType PartType)
 void ARoadsideHatchback::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
+	// Report impacts to NotifyHit for crash damage.
+	GetMesh()->SetNotifyRigidBodyCollision(true);
 	DriverCamera->SetActive(bUseFirstPersonDrivingCamera);
 	DrivingCamera->SetActive(!bUseFirstPersonDrivingCamera);
 }
@@ -668,6 +671,30 @@ void ARoadsideHatchback::UpdateEngineTemperature(float DeltaSeconds)
 	EngineTemperature = FMath::Lerp(TargetTemperature, EngineTemperature, FMath::Exp(-DeltaSeconds / FMath::Max(ChangeTime, 1.0f)));
 	// Separate limits stop the engine flicking in and out of overheating.
 	bEngineOverheated = EngineTemperature >= (bEngineOverheated ? RecoverTemperature : OverheatTemperature);
+}
+
+void ARoadsideHatchback::NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiveComponent* OtherComp, bool bSelfMoved,
+	FVector HitLocation, FVector HitNormal, FVector NormalImpulse, const FHitResult& Hit)
+{
+	Super::NotifyHit(MyComp, Other, OtherComp, bSelfMoved, HitLocation, HitNormal, NormalImpulse, Hit);
+	// Bumping into a person does not damage the car.
+	if (!HasAuthority() || MyComp != GetMesh() || Cast<ACharacter>(Other))
+	{
+		return;
+	}
+	// Speed change along the car's length. Ignoring the rest keeps landings and
+	// side impacts from damaging parts at the front and back.
+	const float ImpactSpeed = FMath::Abs(FVector::DotProduct(NormalImpulse, GetMesh()->GetForwardVector())) / GetMesh()->GetMass() * 0.036f;
+	const float Damage = (ImpactSpeed - CrashDamageMinimumSpeed) * CrashDamagePerKmh;
+	// The impulse can point either way depending on which body Chaos lists first,
+	// so use the hit position to tell front from back.
+	const bool bFrontHit = GetMesh()->GetComponentTransform().InverseTransformPosition(HitLocation).X > 0.0f;
+	const ERoadsideVehicleMountType PartType = bFrontHit ? ERoadsideVehicleMountType::Radiator : ERoadsideVehicleMountType::FuelTank;
+	float Condition = 0.0f;
+	if (Damage > 0.0f && IsPartFitted(PartType) && GetPartCondition(PartType, Condition))
+	{
+		SetPartCondition(PartType, Condition - Damage);
+	}
 }
 
 void ARoadsideHatchback::UpdateEnginePower()
