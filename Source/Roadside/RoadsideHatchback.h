@@ -375,7 +375,7 @@ private:
 	bool HasPartCondition(const FVehiclePart& Part) const;
 	/** Whether the part covering this one, such as the bonnet, has been removed. */
 	bool IsPartUncovered(const FVehiclePart& Part) const;
-	/** Finds clear ground in front of or beside the engine bay for a removed part. */
+	/** Finds clear ground around the car for a removed part: beside it for doors, otherwise at the nearest end. */
 	bool FindSetDownLocation(const UStaticMeshComponent* Component, FVector& OutLocation, FRotator& OutRotation) const;
 	bool IsPartInSight(UStaticMeshComponent* Component, const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const;
 	void SetPartInstalledCollision(UStaticMeshComponent* Component);

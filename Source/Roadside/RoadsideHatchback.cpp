@@ -46,12 +46,12 @@ TConstArrayView<ARoadsideHatchback::FVehiclePart> ARoadsideHatchback::GetVehicle
 {
 	using EType = ERoadsideVehicleMountType;
 	static const FVehiclePart Parts[] = {
-		{ EType::Bonnet, &ARoadsideHatchback::BonnetPanel, TEXT("BonnetPanel"), NSLOCTEXT("RoadsideVehicle", "BonnetName", "bonnet"), 18.0f },
-		{ EType::FrontLeftDoor, &ARoadsideHatchback::FrontLeftDoorPanel, TEXT("FrontLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontLeftDoorName", "front left door"), 30.0f },
-		{ EType::FrontRightDoor, &ARoadsideHatchback::FrontRightDoorPanel, TEXT("FrontRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontRightDoorName", "front right door"), 30.0f },
-		{ EType::RearLeftDoor, &ARoadsideHatchback::RearLeftDoorPanel, TEXT("RearLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearLeftDoorName", "rear left door"), 30.0f },
-		{ EType::RearRightDoor, &ARoadsideHatchback::RearRightDoorPanel, TEXT("RearRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearRightDoorName", "rear right door"), 30.0f },
-		{ EType::RearHatch, &ARoadsideHatchback::RearHatchPanel, TEXT("RearHatchPanel"), NSLOCTEXT("RoadsideVehicle", "RearHatchName", "rear hatch"), 40.0f },
+		{ EType::Bonnet, &ARoadsideHatchback::BonnetPanel, TEXT("BonnetPanel"), NSLOCTEXT("RoadsideVehicle", "BonnetName", "bonnet"), 18.0f, INDEX_NONE, NAME_None, EType::None, true },
+		{ EType::FrontLeftDoor, &ARoadsideHatchback::FrontLeftDoorPanel, TEXT("FrontLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontLeftDoorName", "front left door"), 30.0f, INDEX_NONE, NAME_None, EType::None, true },
+		{ EType::FrontRightDoor, &ARoadsideHatchback::FrontRightDoorPanel, TEXT("FrontRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "FrontRightDoorName", "front right door"), 30.0f, INDEX_NONE, NAME_None, EType::None, true },
+		{ EType::RearLeftDoor, &ARoadsideHatchback::RearLeftDoorPanel, TEXT("RearLeftDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearLeftDoorName", "rear left door"), 30.0f, INDEX_NONE, NAME_None, EType::None, true },
+		{ EType::RearRightDoor, &ARoadsideHatchback::RearRightDoorPanel, TEXT("RearRightDoorPanel"), NSLOCTEXT("RoadsideVehicle", "RearRightDoorName", "rear right door"), 30.0f, INDEX_NONE, NAME_None, EType::None, true },
+		{ EType::RearHatch, &ARoadsideHatchback::RearHatchPanel, TEXT("RearHatchPanel"), NSLOCTEXT("RoadsideVehicle", "RearHatchName", "rear hatch"), 40.0f, INDEX_NONE, NAME_None, EType::None, true },
 		{ EType::FrontLeftWheel, &ARoadsideHatchback::FrontLeftWheelVisual, TEXT("FrontLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontLeftWheelName", "front left wheel"), 18.0f, 0, TEXT("wheel_fl") },
 		{ EType::FrontRightWheel, &ARoadsideHatchback::FrontRightWheelVisual, TEXT("FrontRightWheelVisual"), NSLOCTEXT("RoadsideVehicle", "FrontRightWheelName", "front right wheel"), 18.0f, 1, TEXT("wheel_fr") },
 		{ EType::RearLeftWheel, &ARoadsideHatchback::RearLeftWheelVisual, TEXT("RearLeftWheelVisual"), NSLOCTEXT("RoadsideVehicle", "RearLeftWheelName", "rear left wheel"), 18.0f, 2, TEXT("wheel_rl") },
@@ -457,15 +457,25 @@ bool ARoadsideHatchback::FindSetDownLocation(const UStaticMeshComponent* Compone
 {
 	// Chassis-space spots, in order of preference, mirrored for parts removed
 	// from the back. The player usually stands there, so some may be occupied.
-	const FVector2D Spots[] = {
+	TArray<FVector2D, TInlineAllocator<16>> Spots;
+	const FVector Place = GetMesh()->GetComponentTransform().InverseTransformPosition(Component->GetComponentLocation());
+	const bool bAtBack = Place.X < 0.0f;
+	if (FMath::Abs(Place.Y) > 50.0f)
+	{
+		// Doors go on the ground on their own side of the car.
+		const float Side = FMath::Sign(Place.Y);
+		const float Along = FMath::Abs(Place.X);
+		Spots.Append({ FVector2D(Along, 115.0f * Side), FVector2D(Along + 110.0f, 125.0f * Side), FVector2D(Along - 110.0f, 125.0f * Side),
+			FVector2D(Along, 215.0f * Side) });
+	}
+	Spots.Append({
 		FVector2D(235, 0), FVector2D(235, -60), FVector2D(235, 60), FVector2D(150, -120), FVector2D(150, 120),
 		FVector2D(290, 0), FVector2D(150, -165), FVector2D(150, 165)
-	};
+	});
 	const FVector Extent = Component->GetStaticMesh()->GetBounds().BoxExtent * Component->GetComponentScale().GetAbs();
 	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(PartSetDown), false);
 	const FRotator Rotation(0.0f, GetMesh()->GetComponentRotation().Yaw, 0.0f);
-	const bool bAtBack = GetMesh()->GetComponentTransform().InverseTransformPosition(Component->GetComponentLocation()).X < 0.0f;
 	for (const FVector2D& Spot : Spots)
 	{
 		// Lower the part from bonnet height until it touches something other

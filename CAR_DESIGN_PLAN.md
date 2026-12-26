@@ -1,6 +1,6 @@
 # Car design plan
 
-A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and step 1. Each later step needs approval before it starts.
+A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and steps 1 and 2. Each later step needs approval before it starts.
 
 ## Goal
 
@@ -107,8 +107,8 @@ The tools are already here. Blender is installed, and the Blender Python module 
 
 The stand-in stays in place and working until step 6. The new car gets its own folder and Blueprint, so each step can be tested beside it.
 
-1. **Rough shape.** Simple outside shape with the right size, wheels and lamps, shown in pictures from every side. *Done when you like the shape.* Built, waiting for the user's opinion. Pictures and the model are in `ArtSource/Vehicle/RoughShape/`, made by `Tools/Vehicle/create_car_rough_shape.py`.
-2. **Drivable rough car.** Separate panels and wheels, collision and the new Blueprint. The driver's view, exit points, lamps and part positions move to suit the lower body. *Done when it drives like the stand-in and every part comes off and goes back.*
+1. **Rough shape.** Simple outside shape with the right size, wheels and lamps, shown in pictures from every side. *Done when you like the shape.* Done and approved. Pictures and the model are in `ArtSource/Vehicle/RoughShape/`, made by `Tools/Vehicle/create_car_rough_shape.py`.
+2. **Drivable rough car.** Separate panels and wheels, collision and the new Blueprint. The driver's view, exit points, lamps and part positions move to suit the lower body. *Done when it drives like the stand-in and every part comes off and goes back.* Built as `BP_RoadsideCar` in `Content/Vehicle/Car`, waiting for the user's test. It still uses the stand-in's five mechanical parts.
 3. **Interior.** Cabin, seats, dashboard and steering wheel, with the driver's view set. *Done when driving from the seat feels right.*
 4. **Engine bay and boot.** New models for the five mechanical parts, with room for each. *Done when every part can be seen, reached and swapped.*
 5. **Working details.** Dials replace the on-screen readings, the steering wheel turns, and headlamps and tail lights glow. This is several small tasks.
@@ -118,6 +118,8 @@ The stand-in stays in place and working until step 6. The new car gets its own f
 Stage 5 follows, starting with doors that swap between cars.
 
 ## Not part of this plan
+
+- A roof rack. The user likes it as a later update, as a part that can be attached and removed. The rough shape has a sketch of one.
 
 Opening doors on hinges, breaking glass, bending panels, sounds, storage, a second type of car, and choosing paint colours in the game.
 

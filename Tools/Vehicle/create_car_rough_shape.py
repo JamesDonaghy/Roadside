@@ -214,27 +214,31 @@ def strip(a, b, t0, t1, low, high):
     return [along(a, b, t0, low), along(a, b, t1, low), along(a, b, t1, high), along(a, b, t0, high)]
 
 
-def build_body():
+def build_body(seams=True):
+    """The lower body. Without seams there are no panel gaps, for cutting real panels from it."""
     body = bevel(prism('Body', BODY, -SIDE, SIDE, 'Paint'), 4.5, 3)
     wells = []
     for x, y in WHEELS:
         y0, y1 = span(1 if y > 0 else -1, 50, 95)
         wells.append(prism('Well', circle(x, HUB_HEIGHT + 1.5, 34, 28), y0, y1, 'Gap'))
     cut(body, *wells)
-    for side in (1, -1):
-        y0, y1 = span(side, SIDE - 1.3, SIDE + 4)
-        cut(body, *groove(FRONT_DOOR_LOW, y0, y1, closed=False), *groove(REAR_DOOR_LOW, y0, y1, closed=False))
-        # Carry the upright gaps over the ledge under the windows.
-        y0, y1 = span(side, 70, SIDE + 4)
-        cut(body, *[box('Gap', x - 0.47, x + 0.47, y0, y1, 91.3, 100, 'Gap') for x in (94.8, -31, -121)])
-    # Bonnet, hatch and fuel flap gaps.
+    if seams:
+        for side in (1, -1):
+            y0, y1 = span(side, SIDE - 1.3, SIDE + 4)
+            cut(body, *groove(FRONT_DOOR_LOW, y0, y1, closed=False), *groove(REAR_DOOR_LOW, y0, y1, closed=False))
+            # Carry the upright gaps over the ledge under the windows.
+            y0, y1 = span(side, 70, SIDE + 4)
+            cut(body, *[box('Gap', x - 0.47, x + 0.47, y0, y1, 91.3, 100, 'Gap') for x in (94.8, -31, -121)])
     top_a, top_b = (197, 86), (112, 97)
-    for side in (1, -1):
-        cut(body, prism('Gap', strip(top_a, top_b, -0.05, 0.93, -6, 1.6), side * 66 - 0.5, side * 66 + 0.5, 'Gap'),
-            box('Gap', -210, -200, side * 48.5 - 0.5, side * 48.5 + 0.5, 58, 100, 'Gap'))
-    cut(body, prism('Gap', strip(top_a, top_b, 0.925, 0.935, -5, 1.6), -66, 66, 'Gap'),
-        box('Gap', 201.5, 210, -66, 66, 80.2, 81.2, 'Gap'), box('Gap', -210, -201.5, -48.5, 48.5, 57.5, 58.5, 'Gap'),
-        *groove([(-168, 77), (-182, 77), (-182, 90), (-168, 90)], -SIDE - 4, -SIDE + 1.1, 0.8))
+    if seams:
+        # Bonnet and hatch gaps.
+        for side in (1, -1):
+            cut(body, prism('Gap', strip(top_a, top_b, -0.05, 0.93, -6, 1.6), side * 66 - 0.5, side * 66 + 0.5, 'Gap'),
+                box('Gap', -210, -200, side * 48.5 - 0.5, side * 48.5 + 0.5, 58, 100, 'Gap'))
+        cut(body, prism('Gap', strip(top_a, top_b, 0.925, 0.935, -5, 1.6), -66, 66, 'Gap'),
+            box('Gap', 201.5, 210, -66, 66, 80.2, 81.2, 'Gap'), box('Gap', -210, -201.5, -48.5, 48.5, 57.5, 58.5, 'Gap'))
+    # Fuel flap.
+    cut(body, *groove([(-168, 77), (-182, 77), (-182, 90), (-168, 90)], -SIDE - 4, -SIDE + 1.1, 0.8))
     # One dark front panel holds the lamps and grille. Tail lamps and plate sit in recesses.
     cut(body, box('Recess', 196, 212, -71, 71, 60, 78, 'Black'))
     for side in (1, -1):
@@ -246,18 +250,20 @@ def build_body():
     return body
 
 
-def build_cabin():
+def build_cabin(seams=True):
+    """The window section and its glass, ordered: windscreen, rear, then front, rear and quarter for each side."""
     cabin = bevel(prism('Cabin', ROOF, -CABIN, CABIN, 'Paint'), 5, 3)
     for side in (1, -1):
-        y0, y1 = span(side, CABIN - 1.2, CABIN + 5)
-        cut(cabin, *groove(FRONT_DOOR_HIGH, y0, y1, closed=False), *groove(REAR_DOOR_HIGH, y0, y1, closed=False))
+        if seams:
+            y0, y1 = span(side, CABIN - 1.2, CABIN + 5)
+            cut(cabin, *groove(FRONT_DOOR_HIGH, y0, y1, closed=False), *groove(REAR_DOOR_HIGH, y0, y1, closed=False))
         y0, y1 = span(side, CABIN - 2.4, CABIN + 5)
         cut(cabin, *[bevel(prism('Window', shape, y0, y1, 'Black'), 1.6, 2, 5)
                      for shape in (FRONT_GLASS, REAR_GLASS, SIDE_GLASS)])
     screen, back = (ROOF[0], ROOF[1]), (ROOF[4], ROOF[5])
     cut(cabin, prism('Screen', strip(*reversed(screen), 0.05, 0.93, 3, -2.2), -67, 67, 'Black'),
         prism('Back', strip(*reversed(back), 0.20, 0.93, -2.2, 3), -59, 59, 'Black'))
-    for side in (1, -1):
+    for side in (1, -1) if seams else ():
         cut(cabin, prism('Gap', strip(*reversed(back), -0.02, 1.02, -1.2, 3), side * 66 - 0.5, side * 66 + 0.5, 'Gap'))
     glass = [prism('Windscreen', strip(*reversed(screen), 0.07, 0.915, -0.6, -1.8), -65.5, 65.5, 'Glass'),
              prism('RearScreen', strip(*reversed(back), 0.215, 0.915, -1.8, -0.6), -57.5, 57.5, 'Glass')]

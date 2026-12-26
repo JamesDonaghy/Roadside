@@ -532,7 +532,19 @@ A car without a changed value should show 80%.
 4. Stop playing. Set **Fuel Litres** to 4 and **Battery Condition** to 14 on the car and play again. Get in. Both should be marked **(low)**.
 5. Stop playing. Set **Battery Condition** to 0 and play again. Everything but the speed should show **--**. Do not save the map.
 
+## Check the new car
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. The new teal car with the cream door is parked to the right of the stand-in. The first time it is shown, Unreal may spend a moment preparing its materials.
+2. Get in and hold **R** to start. The windscreen should give a clear view of the road, with the wipers and bonnet edge at the bottom. The cabin is empty for now.
+3. Drive, steer, brake and reverse, then try the stand-in. They should feel the same.
+4. Get out. Hold **E** on each door, the bonnet and the hatch. Each should be set down on the ground near the car, not under it, and leave a proper opening. Pick each up and fit it again.
+5. Remove and refit each wheel. The car should drop onto the empty corner and rise again.
+6. With the bonnet and hatch off, remove and refit the battery, air filter, radiator, engine and fuel tank.
+7. Press **L** in the driver's seat. The light should come from the front lamps.
+
 ## Source and regeneration
+
+The new car is built by `python Tools/Vehicle/create_car_parts.py --overwrite`, then by running `Tools/Vehicle/import_car.py` in Unreal with the editor closed, using the commandlet below. The first replaces `ArtSource/Vehicle/Car/RoadsideCar.blend`, so keep a copy of any manual edits. The second resets the new car's part positions, lamps and driver's view in `BP_RoadsideCar`. The rest of this section is about the stand-in.
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
 
