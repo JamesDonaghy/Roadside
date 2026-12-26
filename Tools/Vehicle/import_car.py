@@ -5,6 +5,7 @@ replaces the car's own meshes and settings. The stand-in hatchback is only read.
 """
 from pathlib import Path
 import json
+import os
 import unreal
 
 ROOT = '/Game/Vehicle/Car'
@@ -14,26 +15,71 @@ places = json.loads((FOLDER / 'car_parts.json').read_text())
 assets = unreal.AssetToolsHelpers.get_asset_tools()
 library = unreal.EditorAssetLibrary
 editing = unreal.MaterialEditingLibrary
+ready = set()  # Materials made or reset in this run.
 
-# Flat colours until step 7 of CAR_DESIGN_PLAN.md: colour, roughness, metallic.
+# Set ROADSIDE_RESET_MATERIALS=1 to put the car's materials back to the values below. Otherwise your changes are kept.
+RESET = os.environ.get('ROADSIDE_RESET_MATERIALS') == '1'
+# Colour, roughness, metallic, then how much of each kind of wear shows: fade, rust, dirt, rubbing.
+# Change Colour in MI_Car_Paint to repaint the car. The odd door has its own paint, MI_Car_Cream.
 COLOURS = {
-    'Paint': ((0.050, 0.150, 0.145), 0.45, 0), 'Cream': ((0.42, 0.36, 0.24), 0.5, 0),
-    'Black': ((0.022, 0.022, 0.023), 0.62, 0), 'Gap': ((0.004, 0.004, 0.004), 0.9, 0),
-    'Trim': ((0.045, 0.043, 0.040), 0.8, 0), 'Steel': ((0.20, 0.20, 0.19), 0.5, 0.75),
-    'Bare': ((0.36, 0.36, 0.35), 0.42, 0.85), 'Tyre': ((0.018, 0.017, 0.016), 0.88, 0),
-    'Lamp': ((0.62, 0.60, 0.52), 0.16, 0), 'Amber': ((0.55, 0.17, 0.015), 0.25, 0),
-    'Red': ((0.30, 0.012, 0.010), 0.25, 0), 'White': ((0.52, 0.50, 0.45), 0.4, 0),
-    'Cloth': ((0.115, 0.105, 0.085), 0.95, 0), 'ClothDark': ((0.040, 0.042, 0.045), 0.9, 0),
-    'Lining': ((0.27, 0.25, 0.21), 0.95, 0),
-    'Glass': ((0.012, 0.017, 0.018), 0.08, 0),
+    'Paint': ((0.050, 0.150, 0.145), 0.42, 0, 0.9, 0.7, 0.9, 1), 'Cream': ((0.42, 0.36, 0.24), 0.5, 0, 0.5, 0.8, 0.9, 1),
+    'Black': ((0.022, 0.022, 0.023), 0.62, 0, 0.5, 0, 0.75, 0.5), 'Gap': ((0.004, 0.004, 0.004), 0.9, 0, 0, 0, 0.3, 0),
+    'Trim': ((0.045, 0.043, 0.040), 0.75, 0, 0, 0, 0.7, 0.3), 'Steel': ((0.20, 0.20, 0.19), 0.5, 0.75, 0, 0.8, 0.7, 0.4),
+    'Bare': ((0.36, 0.36, 0.35), 0.42, 0.85, 0, 0.35, 0.5, 0.3), 'Tyre': ((0.018, 0.017, 0.016), 0.88, 0, 0, 0, 0.8, 0.3),
+    'Lamp': ((0.34, 0.33, 0.30), 0.16, 0, 0, 0, 0.35, 0), 'Amber': ((0.55, 0.17, 0.015), 0.25, 0, 0, 0, 0.35, 0),
+    'Red': ((0.30, 0.012, 0.010), 0.35, 0, 0, 0.5, 0.6, 0.6), 'White': ((0.42, 0.40, 0.34), 0.45, 0, 0, 0.3, 0.6, 0.3),
+    'Cloth': ((0.115, 0.105, 0.085), 0.95, 0, 0, 0, 0.8, 0.5), 'ClothDark': ((0.040, 0.042, 0.045), 0.9, 0, 0, 0, 0.8, 0.4),
+    'Lining': ((0.27, 0.25, 0.21), 0.95, 0, 0, 0, 0.5, 0), 'Glass': ((0.012, 0.017, 0.018), 0.08, 0, 0, 0, 0.35, 0),
+}
+# Fine surface texture: which one, repeats per metre and strength. Anything else is smooth.
+DETAILS = {
+    'Black': ('Grain', 9, 0.5), 'Trim': ('Grain', 11, 0.6), 'Tyre': ('Grain', 9, 0.6), 'Lining': ('Cloth', 14, 0.35),
+    'Cloth': ('Cloth', 9, 0.9), 'ClothDark': ('Cloth', 12, 0.7),
 }
 # What lights up with the headlights: colour, roughness, glow colour, brightness. Tune them in the MI_Car_ materials.
 LIGHTS = {
-    'Headlamp': ((0.62, 0.60, 0.52), 0.16, (1.0, 0.80, 0.52), 40), 'TailLamp': ((0.30, 0.012, 0.010), 0.25, (1.0, 0.02, 0.012), 4),
+    'Headlamp': ((0.30, 0.30, 0.28), 0.16, (1.0, 0.80, 0.52), 40), 'TailLamp': ((0.30, 0.012, 0.010), 0.25, (1.0, 0.006, 0.003), 0.4),
     'DialMark': ((0.62, 0.58, 0.48), 0.5, (1.0, 0.72, 0.38), 1.5), 'DialWarning': ((0.45, 0.03, 0.02), 0.5, (1.0, 0.04, 0.02), 1.5),
     'DialNeedle': ((0.65, 0.16, 0.02), 0.5, (1.0, 0.28, 0.03), 2),
 }
 GLASS_OPACITY = 0.3
+
+# Place and wear come from car_wear.py. The same wear pattern is used from all three sides, so it has no seams.
+WEAR_CODE = """
+float3 Spot = float3(PlaceXZ.x, PlaceYSun.x, 1 - PlaceXZ.y);
+float Sun = 1 - PlaceYSun.y;
+float3 Side = pow(abs(Facing), 4);
+Side /= dot(Side, 1);
+#define PATTERN(P) (Texture2DSample(Pattern, PatternSampler, (P).yz).rgb * Side.x + Texture2DSample(Pattern, PatternSampler, (P).xz).rgb * Side.y + Texture2DSample(Pattern, PatternSampler, (P).xy).rgb * Side.z)
+float3 Wide = PATTERN(Spot / 1.7);
+float3 Close = PATTERN(Spot / 0.45 + 0.37);
+
+// Sun-bleached paint, with darker blotches.
+float Average = dot(Colour, 1.0 / 3);
+float3 Result = lerp(Colour, Colour * 0.6, 0.35 * smoothstep(0.55, 1, Wide.b * 0.3 + Close.r * 0.7) * saturate(Fade));
+float Faded = Fade * Sun * smoothstep(0.1, 0.85, Wide.r);
+Result = lerp(Result, 0.55 * Colour + 0.45 * (Average + 0.16), saturate(Faded));
+
+// Rubbing shows as pale scratches and chips.
+float Rubbed = smoothstep(1 - 0.5 * Wear.b * Scuff, 1.12 - 0.5 * Wear.b * Scuff, Close.g * 0.7 + Close.b * 0.3);
+Result = lerp(Result, Average * 0.5 + 0.14, Rubbed * 0.8);
+
+// Rust grows out of spots. A stain spreads a little further than the rust itself.
+float Edge = 1.02 - 0.62 * Wear.r * Rust;
+float Field = Wide.g * 0.78 + Close.g * 0.22;
+float Rusty = smoothstep(Edge - 0.015, Edge + 0.03, Field) * step(0.001, Rust);
+float Stain = smoothstep(Edge - 0.11, Edge, Field) * step(0.001, Rust);
+Result = lerp(Result, Result * float3(0.72, 0.52, 0.36), Stain * 0.7);
+Result = lerp(Result, lerp(float3(0.055, 0.020, 0.010), float3(0.21, 0.075, 0.024), Close.r), Rusty);
+
+float Grime = saturate(Wear.g * Dirt * lerp(0.35, 1.1, smoothstep(0.1, 0.9, Wide.r * 0.5 + Close.r * 0.35 + Close.b * 0.15)));
+Result = lerp(Result, float3(0.085, 0.066, 0.046) * (0.75 + 0.5 * Close.b), Grime);
+
+RoughnessOut = saturate(Roughness + 0.12 * saturate(Faded) + 0.4 * Rusty + 0.4 * Grime + 0.06 * (Close.b - 0.5));
+MetallicOut = Metallic * (1 - Rusty) * (1 - Grime);
+GrimeOut = Grime;
+return Result;
+"""
 
 
 def save(asset):
@@ -41,26 +87,114 @@ def save(asset):
         raise RuntimeError('Could not save ' + asset.get_name())
 
 
+def import_texture(name, normal):
+    path = f'{ROOT}/Materials/{name}'
+    if library.does_asset_exist(path) and not RESET:
+        return library.load_asset(path)
+    source = FOLDER / (name + '.png')
+    if not source.is_file():
+        raise RuntimeError(f'Missing {source}. Run create_car_parts.py first.')
+    task = unreal.AssetImportTask()
+    for key, value in [('filename', str(source)), ('destination_path', ROOT + '/Materials'), ('destination_name', name),
+                       ('automated', True), ('replace_existing', True), ('save', False), ('factory', unreal.TextureFactory())]:
+        task.set_editor_property(key, value)
+    assets.import_asset_tasks([task])
+    texture = library.load_asset(path)
+    if not texture:
+        raise RuntimeError('Import failed: ' + name)
+    kinds = unreal.TextureCompressionSettings
+    texture.set_editor_property('compression_settings', kinds.TC_NORMALMAP if normal else kinds.TC_MASKS)
+    texture.set_editor_property('srgb', False)
+    save(texture)
+    return texture
+
+
 def make_base_material(name, translucent):
-    """One material shared by all solid colours, and one for glass. Unreal compiles them when first shown."""
+    """One worn material shared by everything solid, and one for glass. Unreal compiles them when first shown."""
     path = f'{ROOT}/Materials/{name}'
     if library.does_asset_exist(path):
-        return library.load_asset(path)
-    material = assets.create_asset(name, ROOT + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
+        material = library.load_asset(path)
+        if name in ready or ('Dirt' in map(str, editing.get_scalar_parameter_names(material)) and not RESET):
+            return material
+        editing.delete_all_material_expressions(material)
+    else:
+        material = assets.create_asset(name, ROOT + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
+    ready.add(name)
     material.set_editor_property('used_with_skeletal_mesh', True)
     properties = unreal.MaterialProperty
-    colour = editing.create_material_expression(material, unreal.MaterialExpressionVectorParameter, -300, 0)
-    colour.set_editor_property('parameter_name', 'Colour')
-    editing.connect_material_property(colour, '', properties.MP_BASE_COLOR)
-    scalars = [('Roughness', properties.MP_ROUGHNESS, 0.5), ('Metallic', properties.MP_METALLIC, 0.0)]
+
+    def node(kind, x, y, **values):
+        result = editing.create_material_expression(material, kind, x, y)
+        for key, value in values.items():
+            result.set_editor_property(key, value)
+        return result
+
+    def connect(start, output, end, label):
+        if not editing.connect_material_expressions(start, output, end, label):
+            raise RuntimeError(f'Could not connect {label} in {name}')
+
+    def code(text, inputs, result, extra, x, y):
+        custom = node(unreal.MaterialExpressionCustom, x, y, code=text, output_type=result)
+        pins = []
+        for label in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property('input_name', label)
+            pins.append(pin)
+        custom.set_editor_property('inputs', pins)
+        outputs = []
+        for label in extra:
+            output = unreal.CustomOutput()
+            output.set_editor_property('output_name', label)
+            output.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+            outputs.append(output)
+        custom.set_editor_property('additional_outputs', outputs)
+        for label, (start, output) in inputs.items():
+            connect(start, output, custom, label)
+        return custom
+
+    colour = node(unreal.MaterialExpressionVectorParameter, -900, -200, parameter_name='Colour')
+    scalars = {label: (node(unreal.MaterialExpressionScalarParameter, -900, index * 90, parameter_name=label,
+                            default_value=value), '')
+               for index, (label, value) in enumerate([('Roughness', 0.5), ('Metallic', 0.0), ('Fade', 0.0),
+                                                       ('Rust', 0.0), ('Dirt', 0.5), ('Scuff', 0.0)])}
+    # The way a surface faces in the car, not in the world, so nothing slides about when the car or a loose part moves.
+    normal = node(unreal.MaterialExpressionVertexNormalWS, -1150, 800)
+    facing = node(unreal.MaterialExpressionTransform, -900, 800,
+                  transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
+                  transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
+    connect(normal, '', facing, '')
+    pattern = node(unreal.MaterialExpressionTextureObject, -900, 950, texture=import_texture('T_CarWear', False),
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    worn = code(WEAR_CODE, {
+        'Colour': (colour, ''), **scalars, 'Wear': (node(unreal.MaterialExpressionVertexColor, -900, 600), ''),
+        'PlaceXZ': (node(unreal.MaterialExpressionTextureCoordinate, -900, 1150, coordinate_index=1), ''),
+        'PlaceYSun': (node(unreal.MaterialExpressionTextureCoordinate, -900, 1250, coordinate_index=2), ''),
+        'Facing': (facing, ''), 'Pattern': (pattern, '')},
+        unreal.CustomMaterialOutputType.CMOT_FLOAT3, ['RoughnessOut', 'MetallicOut', 'GrimeOut'], -450, 100)
+    outputs = [(worn, '', properties.MP_BASE_COLOR), (worn, 'RoughnessOut', properties.MP_ROUGHNESS),
+               (worn, 'MetallicOut', properties.MP_METALLIC)]
     if translucent:
         material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
-        scalars.append(('Opacity', properties.MP_OPACITY, GLASS_OPACITY))
-    for index, (label, output, value) in enumerate(scalars):
-        node = editing.create_material_expression(material, unreal.MaterialExpressionScalarParameter, -300, 250 + index * 100)
-        node.set_editor_property('parameter_name', label)
-        node.set_editor_property('default_value', value)
-        editing.connect_material_property(node, '', output)
+        material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+        opacity = node(unreal.MaterialExpressionScalarParameter, -450, 500, parameter_name='Opacity', default_value=GLASS_OPACITY)
+        dusty = code('return saturate(Opacity + 0.6 * Grime);', {'Opacity': (opacity, ''), 'Grime': (worn, 'GrimeOut')},
+                     unreal.CustomMaterialOutputType.CMOT_FLOAT1, [], -150, 450)
+        outputs.append((dusty, '', properties.MP_OPACITY))
+    else:
+        scale = node(unreal.MaterialExpressionScalarParameter, -1150, 1400, parameter_name='DetailScale', default_value=10)
+        spread = node(unreal.MaterialExpressionMultiply, -900, 1400)
+        connect(node(unreal.MaterialExpressionTextureCoordinate, -1150, 1300), '', spread, 'A')
+        connect(scale, '', spread, 'B')
+        detail = node(unreal.MaterialExpressionTextureSampleParameter2D, -700, 1400, parameter_name='Detail',
+                      texture=import_texture('T_CarGrain_N', True), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        connect(spread, '', detail, 'UVs')
+        strength = node(unreal.MaterialExpressionScalarParameter, -700, 1700, parameter_name='DetailStrength', default_value=0)
+        bumps = code('return normalize(float3(Detail.xy * Strength, 1));', {'Detail': (detail, 'RGB'), 'Strength': (strength, '')},
+                     unreal.CustomMaterialOutputType.CMOT_FLOAT3, [], -350, 1450)
+        outputs.append((bumps, '', properties.MP_NORMAL))
+    for start, output, target in outputs:
+        if not editing.connect_material_property(start, output, target):
+            raise RuntimeError(f'Could not connect {target} in {name}')
     save(material)
     return material
 
@@ -95,23 +229,35 @@ def make_light_material():
 
 
 def get_material(name):
+    """The material for one slot. An existing one keeps its settings, unless its base material was just rebuilt."""
+    light, glass = name in LIGHTS, name == 'Glass'
+    base = 'M_CarLight' if light else 'M_CarGlass' if glass else 'M_Car'
+    parent = make_light_material() if light else make_base_material(base, glass)
     path = f'{ROOT}/Materials/MI_Car_{name}'
     if library.does_asset_exist(path):
-        return library.load_asset(path)
-    glass = name == 'Glass'
-    light = name in LIGHTS
+        instance = library.load_asset(path)
+        if name in ready or (base not in ready and not RESET):
+            return instance
+    else:
+        instance = assets.create_asset('MI_Car_' + name, ROOT + '/Materials', unreal.MaterialInstanceConstant,
+                                       unreal.MaterialInstanceConstantFactoryNew())
+    ready.add(name)
+    instance.set_editor_property('parent', parent)
     colour, roughness = (LIGHTS if light else COLOURS)[name][:2]
-    instance = assets.create_asset('MI_Car_' + name, ROOT + '/Materials', unreal.MaterialInstanceConstant,
-                                   unreal.MaterialInstanceConstantFactoryNew())
-    instance.set_editor_property('parent', make_light_material() if light else
-                                 make_base_material('M_CarGlass' if glass else 'M_Car', glass))
+    scalars = {'Roughness': roughness}
     editing.set_material_instance_vector_parameter_value(instance, 'Colour', unreal.LinearColor(*colour, 1))
-    editing.set_material_instance_scalar_parameter_value(instance, 'Roughness', roughness)
     if light:
         editing.set_material_instance_vector_parameter_value(instance, 'GlowColour', unreal.LinearColor(*LIGHTS[name][2], 1))
-        editing.set_material_instance_scalar_parameter_value(instance, 'Brightness', LIGHTS[name][3])
+        scalars['Brightness'] = LIGHTS[name][3]
     else:
-        editing.set_material_instance_scalar_parameter_value(instance, 'Metallic', COLOURS[name][2])
+        scalars.update(zip(('Metallic', 'Fade', 'Rust', 'Dirt', 'Scuff'), COLOURS[name][2:]))
+        if name in DETAILS:
+            texture, scalars['DetailScale'], scalars['DetailStrength'] = DETAILS[name]
+            editing.set_material_instance_texture_parameter_value(instance, 'Detail', import_texture(f'T_Car{texture}_N', True))
+    for label, value in scalars.items():
+        editing.set_material_instance_scalar_parameter_value(instance, label, value)
+        if abs(editing.get_material_instance_scalar_parameter_value(instance, label) - value) > 0.001:
+            raise RuntimeError(f'Could not set {label} of {name}')
     if abs(editing.get_material_instance_vector_parameter_value(instance, 'Colour').r - colour[0]) > 0.001:
         raise RuntimeError('Could not set the colour of ' + name)
     save(instance)
@@ -133,8 +279,9 @@ def import_mesh(part, name, skeletal):
     data = options.get_editor_property('skeletal_mesh_import_data' if skeletal else 'static_mesh_import_data')
     settings = [('convert_scene', True), ('convert_scene_unit', True), ('force_front_x_axis', True),
                 ('import_rotation', unreal.Rotator(pitch=0, yaw=90, roll=0)),
+                ('vertex_color_import_option', unreal.VertexColorImportOption.REPLACE),
                 ('normal_import_method', unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)]
-    settings += [('update_skeleton_reference_pose', True)] if skeletal else [('auto_generate_collision', False),
+    settings += [('update_skeleton_reference_pose', True)] if skeletal else [('auto_generate_collision', False), ('generate_lightmap_u_vs', False),
                                                                             ('combine_meshes', True)]
     for key, value in settings:
         data.set_editor_property(key, value)

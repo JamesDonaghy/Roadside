@@ -298,8 +298,8 @@ def build_details():
         # Square, bolted-on arches wide enough to cover the tyres.
         for x, _ in WHEELS[::2]:
             middle = HUB_HEIGHT + 1.5
-            outer = circle(x, middle, 41, 10, -8, 196)
-            inner = circle(x, middle, 34.5, 20, -8, 196)
+            outer = circle(x, middle, 41, 26, -8, 196)
+            inner = circle(x, middle, 33.4, 26, -8, 196)
             add(prism('Arch', outer + inner[::-1], *span(side, 70, 87), 'Black'), 1.2)
             for bolt in range(5):
                 a = math.radians(18 + bolt * 36)

@@ -2,7 +2,7 @@
 
 Run from the project root with Blender's Python module available:
     python Tools/Vehicle/create_car_parts.py [--overwrite]
-Writes ArtSource/Vehicle/Car/RoadsideCar.blend, and FBX files plus car_parts.json into
+Writes ArtSource/Vehicle/Car/RoadsideCar.blend, and FBX files, textures and car_parts.json into
 Intermediate/VehicleSource/Car for import_car.py. An existing .blend is only replaced with --overwrite.
 
 The shape itself comes from create_car_rough_shape.py. Everything is cut while the sides are flat, then bent.
@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import create_car_rough_shape as shape
 import car_engine_bay
 import car_interior
+import car_wear
 from create_car_rough_shape import box, circle, cut, prism, span, strip
 
 BLEND = Path('ArtSource/Vehicle/Car/RoadsideCar.blend').resolve()
@@ -104,8 +105,8 @@ def join(name, items):
     return items[0]
 
 
-def tidy(item):
-    """Drops unused materials and adds simple box-mapped UVs, one repeat per metre."""
+def tidy(name, item):
+    """Drops unused materials, adds simple box-mapped UVs, one repeat per metre, and stores the wear."""
     mesh = item.data
     used = sorted({p.material_index for p in mesh.polygons})
     materials = [mesh.materials[i] for i in used]
@@ -121,6 +122,7 @@ def tidy(item):
         for loop in polygon.loop_indices:
             co = mesh.vertices[mesh.loops[loop].vertex_index].co
             layer.data[loop].uv = (co[u] / 100, co[v] / 100)
+    car_wear.store(name, item)
 
 
 def repaint(item, old, new):
@@ -183,6 +185,14 @@ def build_car():
         else:
             groups['Body'].append(item)
     for side in (1, -1):
+        # Rubber seals behind the door gaps, bolts through the bumper and a lock under each front handle.
+        for outline in (FRONT_DOOR, REAR_DOOR):
+            seal = prism('Seal', inset(outline, -1.7), *span(side, 69.6, 72.2), 'Gap')
+            groups['Body'].append(cut(seal, prism('Seal', inset(outline, 1.5), *span(side, 60, 80), 'Gap')))
+        for x in (171, 181, -181, -191):
+            groups['Body'].append(prism('Bolt', circle(x, 46, 1.1, 6), *span(side, 83, 84.3), 'Steel'))
+        groups['Front' + ('Left' if side > 0 else 'Right') + 'Door'].append(
+            prism('Lock', circle(-4, 86, 1.1, 14), *span(side, 79, 80.7), 'Steel'))
         # The post between the doors, and covers over the rear wheels inside the car.
         groups['Body'].append(box('Post', -36, -26, *span(side, 64, 71.5), 32, 141, 'Trim'))
         x = shape.WHEELS[2][0]
@@ -190,6 +200,8 @@ def build_car():
         cut(cover, prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 34, 28), *span(side, 50, 95), 'Gap'),
             box('Cover', x - 60, x + 60, *span(side, 40, 95), -20, 24, 'Trim'))
         groups['Body'].append(cover)
+    # A made-up registration, readable from behind.
+    groups['RearHatch'].append(car_interior.lettering(car_interior.Face((-205, 0, 72), 0), 'RSD 417', 0, 0, 9.5, 'Gap'))
     for name, items in car_interior.build_interior().items():
         groups[name] += items
     groups['Body'] += car_engine_bay.build_bay() + car_engine_bay.build_boot()
@@ -240,7 +252,8 @@ def export(items, name, **extra):
     bpy.context.view_layer.objects.active = items[0]
     bpy.ops.export_scene.fbx(filepath=str(FOLDER / (name + '.fbx')), use_selection=True, add_leaf_bones=False,
                              bake_anim=False, axis_forward='-Y', axis_up='Z', apply_unit_scale=True,
-                             apply_scale_options='FBX_SCALE_ALL', mesh_smooth_type='FACE', **extra)
+                             apply_scale_options='FBX_SCALE_ALL', mesh_smooth_type='FACE',
+                             colors_type='LINEAR', **extra)
 
 
 def main():
@@ -259,7 +272,7 @@ def main():
     parts = build_car()
     places = {}
     for name, item in parts.items():
-        tidy(item)
+        tidy(name, item)
         corners = [v.co for v in item.data.vertices]
         low, high = (Vector([pick(c[k] for c in corners) for k in range(3)]) for pick in (min, max))
         if name == 'Body':
@@ -299,6 +312,7 @@ def main():
         if name != 'Body':
             item.location = item.rotation_euler = (0, 0, 0)
             export([item], name, object_types={'MESH'})
+    car_wear.make_textures(FOLDER)
     (FOLDER / 'car_parts.json').write_text(json.dumps(places, indent=1))
     print('Wrote', BLEND, 'and', FOLDER)
 

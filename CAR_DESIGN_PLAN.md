@@ -1,6 +1,6 @@
 # Car design plan
 
-A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and steps 1 to 6. Each later step needs approval before it starts.
+A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and all seven steps. Each later step needs approval before it starts.
 
 ## Goal
 
@@ -112,8 +112,8 @@ The stand-in stays working until you agree to remove it. The new car gets its ow
 3. **Interior.** Cabin, seats, dashboard and steering wheel, with the driver's view set. *Done when driving from the seat feels right.* Done.
 4. **Engine bay and boot.** New models for the five mechanical parts, with room for each. *Done when every part can be seen, reached and swapped.* Done.
 5. **Working details.** Dials replace the on-screen readings, the steering wheel turns, and headlamps and tail lights glow. This is several small tasks. Done. Brake lights, reversing lights and indicators are not included.
-6. **Switch over.** The test map and spare parts use the new car. The stand-in is removed only after you agree. Built, waiting for the user's test. The stand-in is still in the project and parked beside the new car.
-7. **Finish.** Final shapes, materials, faded paint, rust and the odd-coloured door. Paint gets a colour setting, ready for Stage 5.
+6. **Switch over.** The test map and spare parts use the new car. The stand-in is removed only after you agree. Done. The stand-in is still in the project and parked beside the new car.
+7. **Finish.** Final shapes, materials, faded paint, rust and the odd-coloured door. Paint gets a colour setting, ready for Stage 5. Built, waiting for the user's test. The colour is **Colour** in `MI_Car_Paint`.
 
 Stage 5 follows, starting with doors that swap between cars.
 

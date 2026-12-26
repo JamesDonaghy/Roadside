@@ -580,9 +580,17 @@ Only the stand-in, labelled **Old Hatchback**, still shows readings as text. Use
 4. Take a part out of the new car, carry it away and fit the matching spare. It should sit in the same place as the original. Repeat for the others, then drive.
 5. Drive the stand-in. It should work as before.
 
+## Check the new car's finish
+
+1. Open `Lvl_VehicleTest` and press **Play**. The first time, wait for Unreal to finish preparing the materials. Walk round the new car. The roof and bonnet should look faded, with rust along the sills and wheel arches and dirt low down.
+2. Remove a door and a wheel and carry them about. Their rust and dirt should stay in place and not slide.
+3. Get in. The windows should be clear enough to drive by, and the dials easy to read. Drive, and check that nothing flickers.
+4. Stop playing. Open `/Game/Vehicle/Car/Materials/MI_Car_Paint` and change **Colour**. The body and three doors should change, keeping their wear, and the front left door should stay cream. Undo the change, or save it to keep the new colour.
+5. Optional: try **Rust**, **Dirt** and **Fade** in the same material. 0 is clean.
+
 ## Source and regeneration
 
-The new car is built by `python Tools/Vehicle/create_car_parts.py --overwrite`, then by running `Tools/Vehicle/import_car.py` in Unreal with the editor closed, using the commandlet below. The first replaces `ArtSource/Vehicle/Car/RoadsideCar.blend`, so keep a copy of any manual edits. The second resets the new car's part positions, lamps and driver's view in `BP_RoadsideCar`. The rest of this section is about the stand-in.
+The new car is built by `python Tools/Vehicle/create_car_parts.py --overwrite`, then by running `Tools/Vehicle/import_car.py` in Unreal with the editor closed, using the commandlet below. The first replaces `ArtSource/Vehicle/Car/RoadsideCar.blend`, so keep a copy of any manual edits. The second resets the new car's part positions, lamps and driver's view in `BP_RoadsideCar`. It keeps material changes made in Unreal, unless `ROADSIDE_RESET_MATERIALS=1` is set in the process environment. The rest of this section is about the stand-in.
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
 
