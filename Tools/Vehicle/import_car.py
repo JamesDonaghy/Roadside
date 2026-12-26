@@ -1,4 +1,4 @@
-"""Import the new car's body, panels and wheels, and set up BP_RoadsideCar.
+"""Import the new car's body, panels, wheels and mechanical parts, and set up BP_RoadsideCar.
 
 Run in Unreal with the editor closed, after create_car_parts.py. Safe to run again: it
 replaces the car's own meshes and settings. The stand-in hatchback is only read.
@@ -178,7 +178,7 @@ def import_part(part):
 
 def set_up_blueprint(body, parts):
     path = ROOT + '/BP_RoadsideCar'
-    # The copy keeps the controls and mechanical parts of the stand-in.
+    # The copy keeps the controls and other settings of the stand-in.
     blueprint = library.load_asset(path) if library.does_asset_exist(path) else library.duplicate_asset(STAND_IN, path)
     car = unreal.get_default_object(library.load_blueprint_class(path))
     mesh = car.get_editor_property('mesh')
@@ -195,6 +195,9 @@ def set_up_blueprint(body, parts):
             ('FrontRightDoor', 'front_right_door_panel', types.FRONT_RIGHT_DOOR),
             ('RearLeftDoor', 'rear_left_door_panel', types.REAR_LEFT_DOOR),
             ('RearRightDoor', 'rear_right_door_panel', types.REAR_RIGHT_DOOR),
+            ('Engine', 'engine_part', types.ENGINE), ('Battery', 'battery_part', types.BATTERY),
+            ('AirFilter', 'air_filter_part', types.AIR_FILTER), ('Radiator', 'radiator_part', types.RADIATOR),
+            ('FuelTank', 'fuel_tank_part', types.FUEL_TANK),
             ('FrontLeftWheel', 'front_left_wheel_visual', None), ('FrontRightWheel', 'front_right_wheel_visual', None),
             ('RearLeftWheel', 'rear_left_wheel_visual', None), ('RearRightWheel', 'rear_right_wheel_visual', None)]:
         component = car.get_editor_property(prop)
@@ -202,12 +205,6 @@ def set_up_blueprint(body, parts):
         component.set_editor_property('override_materials', [])
         if part_type:
             place(part_type, places[part]['place'])
-    # Standing on the flat floors under the bonnet (60 cm) and in the boot (50 cm).
-    place(types.ENGINE, (145, -7.5, 69))
-    place(types.BATTERY, (156, -38, 69.5))
-    place(types.AIR_FILTER, (150, 30, 65))
-    place(types.RADIATOR, (187, 0, 68))
-    place(types.FUEL_TANK, (-165, 0, 60))
     # The body already has a fuel flap, so only the position is needed.
     filler = car.get_editor_property('fuel_filler')
     filler.set_static_mesh(None)

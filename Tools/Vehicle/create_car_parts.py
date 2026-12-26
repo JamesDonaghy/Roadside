@@ -1,4 +1,4 @@
-"""Turn the approved car shape into a hollow body with separate panels and wheels, and export them.
+"""Turn the approved car shape into a hollow body with separate panels, wheels and mechanical parts, and export them.
 
 Run from the project root with Blender's Python module available:
     python Tools/Vehicle/create_car_parts.py [--overwrite]
@@ -18,6 +18,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import create_car_rough_shape as shape
+import car_engine_bay
 import car_interior
 from create_car_rough_shape import box, circle, cut, prism, span, strip
 
@@ -28,7 +29,7 @@ shape.MATERIALS += ['Trim', *car_interior.PREVIEW_MATERIALS]
 
 FRONT_DOOR = [(-31, 38), (93, 38), (95, 96), (87, 99), (44, 135.5), (-31, 137)]
 REAR_DOOR = [(-31, 38), (-31, 137), (-115, 136.5), (-121, 100), (-121, 80), (-101, 68), (-93, 56), (-89, 38)]
-# Flat floors until the engine bay and boot get their own models.
+# Shelves at each side of the engine bay. The hole between them is in car_engine_bay.py.
 BAY = [(98, 60), (192, 60), (192, 100), (117, 100), (117, 84), (98, 78)]
 CABIN_LOW = [(88, 33), (88, 92), (-197, 92), (-197, 50), (-122, 50), (-122, 33)]
 CABIN_HIGH = [(123.5, 85), (52, 139.5), (40, 143.5), (-122, 142.5), (-143, 138), (-210.1, 85)]
@@ -152,7 +153,8 @@ def build_shell():
     for name, outline, side in doors:
         panels[name] = combine(copy(solid, name), door_region(outline, side, -GAP), 'INTERSECT')
 
-    cut(solid, *cabin_space(), prism('Space', BAY, -66, 66, 'Trim'), bonnet_region(GAP), hatch_region(GAP),
+    cut(solid, *cabin_space(), prism('Space', BAY, -66, 66, 'Paint'),
+        prism('Space', car_engine_bay.WELL, -car_engine_bay.WELL_HALF, car_engine_bay.WELL_HALF, 'Paint'), bonnet_region(GAP), hatch_region(GAP),
         *[door_region(outline, side, GAP) for _, outline, side in doors])
     return solid, panels, glass
 
@@ -176,15 +178,16 @@ def build_car():
         else:
             groups['Body'].append(item)
     for side in (1, -1):
-        # The post between the doors, and covers over the wheels inside the car.
+        # The post between the doors, and covers over the rear wheels inside the car.
         groups['Body'].append(box('Post', -36, -26, *span(side, 64, 71.5), 32, 141, 'Trim'))
-        for x, _ in shape.WHEELS[::2]:
-            cover = prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 36.5, 28), *span(side, 47, 78), 'Trim')
-            cut(cover, prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 34, 28), *span(side, 50, 95), 'Gap'),
-                box('Cover', x - 60, x + 60, *span(side, 40, 95), -20, 24, 'Trim'))
-            groups['Body'].append(cover)
+        x = shape.WHEELS[2][0]
+        cover = prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 36.5, 28), *span(side, 47, 78), 'Trim')
+        cut(cover, prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 34, 28), *span(side, 50, 95), 'Gap'),
+            box('Cover', x - 60, x + 60, *span(side, 40, 95), -20, 24, 'Trim'))
+        groups['Body'].append(cover)
     for name, items in car_interior.build_interior().items():
         groups[name] += items
+    groups['Body'] += car_engine_bay.build_bay() + car_engine_bay.build_boot()
     for name in ('Body', 'Bonnet', 'RearHatch', 'FrontLeftDoor', 'FrontRightDoor', 'RearLeftDoor', 'RearRightDoor'):
         holes = shape.open_edges(groups[name][0])
         print('CHECK %s: %d open edges, %d faces' % (name, holes, len(groups[name][0].data.polygons)))
@@ -196,6 +199,8 @@ def build_car():
         for item in items:
             shape.finish(item, bend=not item.get('rigid'))
         parts[name] = join(name, items)
+    for name, build in car_engine_bay.PARTS.items():
+        parts[name] = join(name, [shape.finish(item, bend=False) for item in build()])
     for index, ((x, y), name) in enumerate(zip(shape.WHEELS, ('FrontLeft', 'FrontRight', 'RearLeft', 'RearRight'))):
         parts[name + 'Wheel'] = join(name + 'Wheel', shape.build_wheel(x, y, index))
     return parts

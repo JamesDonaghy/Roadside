@@ -1,6 +1,6 @@
 # Car design plan
 
-A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and steps 1 to 3. Each later step needs approval before it starts.
+A plan for replacing the stand-in hatchback with the car the game is about. The user has approved the decisions and steps 1 to 4. Each later step needs approval before it starts.
 
 ## Goal
 
@@ -108,9 +108,9 @@ The tools are already here. Blender is installed, and the Blender Python module 
 The stand-in stays in place and working until step 6. The new car gets its own folder and Blueprint, so each step can be tested beside it.
 
 1. **Rough shape.** Simple outside shape with the right size, wheels and lamps, shown in pictures from every side. *Done when you like the shape.* Done and approved. Pictures and the model are in `ArtSource/Vehicle/RoughShape/`, made by `Tools/Vehicle/create_car_rough_shape.py`.
-2. **Drivable rough car.** Separate panels and wheels, collision and the new Blueprint. The driver's view, exit points, lamps and part positions move to suit the lower body. *Done when it drives like the stand-in and every part comes off and goes back.* Built as `BP_RoadsideCar` in `Content/Vehicle/Car`, waiting for the user's test. It still uses the stand-in's five mechanical parts.
-3. **Interior.** Cabin, seats, dashboard and steering wheel, with the driver's view set. *Done when driving from the seat feels right.* Built, waiting for the user's test. The dials are modelled but do not move until step 5, so the text readings stay for now.
-4. **Engine bay and boot.** New models for the five mechanical parts, with room for each. *Done when every part can be seen, reached and swapped.*
+2. **Drivable rough car.** Separate panels and wheels, collision and the new Blueprint. The driver's view, exit points, lamps and part positions move to suit the lower body. *Done when it drives like the stand-in and every part comes off and goes back.* Done. It is `BP_RoadsideCar` in `Content/Vehicle/Car`.
+3. **Interior.** Cabin, seats, dashboard and steering wheel, with the driver's view set. *Done when driving from the seat feels right.* Done. The dials are modelled but do not move until step 5, so the text readings stay for now.
+4. **Engine bay and boot.** New models for the five mechanical parts, with room for each. *Done when every part can be seen, reached and swapped.* Built, waiting for the user's test. The spare parts placed in levels keep their old blocky models until step 6.
 5. **Working details.** Dials replace the on-screen readings, the steering wheel turns, and headlamps and tail lights glow. This is several small tasks.
 6. **Switch over.** The test map and spare parts use the new car. The stand-in is removed only after you agree.
 7. **Finish.** Final shapes, materials, faded paint, rust and the odd-coloured door. Paint gets a colour setting, ready for Stage 5.

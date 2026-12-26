@@ -550,6 +550,16 @@ A car without a changed value should show 80%.
 4. Remove a front and a rear door. The door trim, armrest and handle should come off with the door, and the seats should show through the opening. Fit both again.
 5. Remove the hatch and check that the rear seat separates the boot from the cabin.
 
+## Check the new car's engine bay and boot
+
+1. Open `Lvl_VehicleTest` and press **Play**. Hold **E** on the new car's bonnet. You should see the engine, a battery, an air filter box and a radiator, each in its own place.
+2. Look at each part from the front and from both sides. The prompt should name the part you are looking at.
+3. Remove all four. Each should land on the ground near the car and leave its tray, mount or gap empty. Wires and hoses stay on the car.
+4. Carry each part back and fit it. It should return to the same place.
+5. Remove the hatch, then the fuel tank. Its rests, the filler pipe and the jack should stay in the boot. Fit the tank again.
+6. Swap an engine or battery with the stand-in. Both cars should start. The parts look mismatched in the other car for now.
+7. Fit everything, put the bonnet and hatch back and drive.
+
 ## Source and regeneration
 
 The new car is built by `python Tools/Vehicle/create_car_parts.py --overwrite`, then by running `Tools/Vehicle/import_car.py` in Unreal with the editor closed, using the commandlet below. The first replaces `ArtSource/Vehicle/Car/RoadsideCar.blend`, so keep a copy of any manual edits. The second resets the new car's part positions, lamps and driver's view in `BP_RoadsideCar`. The rest of this section is about the stand-in.
