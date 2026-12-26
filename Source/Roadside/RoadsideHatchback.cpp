@@ -147,6 +147,11 @@ ARoadsideHatchback::ARoadsideHatchback()
 		this->*Part.Component = Component;
 	}
 
+	FuelFiller = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FuelFiller"));
+	FuelFiller->SetupAttachment(GetMesh());
+	FuelFiller->SetRelativeLocation(FVector(-175.0f, 76.0f, 100.0f));
+	FuelFiller->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	auto AddHeadlight = [this](FName Name, float Side)
 	{
 		USpotLightComponent* Light = CreateDefaultSubobject<USpotLightComponent>(Name);
@@ -720,6 +725,32 @@ bool ARoadsideHatchback::HasBatteryPower() const
 bool ARoadsideHatchback::HasFuel() const
 {
 	return IsPartFitted(ERoadsideVehicleMountType::FuelTank) && FuelLitres > 0.0f;
+}
+
+bool ARoadsideHatchback::IsFuelTankFull() const
+{
+	return IsPartFitted(ERoadsideVehicleMountType::FuelTank) && FuelLitres >= FuelTankCapacity;
+}
+
+bool ARoadsideHatchback::CanRefuel() const
+{
+	return IsParkedAndUnoccupied() && IsPartFitted(ERoadsideVehicleMountType::FuelTank) && !IsFuelTankFull();
+}
+
+float ARoadsideHatchback::AddFuel(float Litres)
+{
+	if (!HasAuthority() || !CanRefuel())
+	{
+		return 0.0f;
+	}
+	const float Added = FMath::Clamp(Litres, 0.0f, FuelTankCapacity - FuelLitres);
+	FuelLitres += Added;
+	return Added;
+}
+
+FVector ARoadsideHatchback::GetFuelFillerLocation() const
+{
+	return FuelFiller->GetComponentLocation();
 }
 
 bool ARoadsideHatchback::CanEngineRun() const

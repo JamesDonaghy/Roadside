@@ -18,6 +18,7 @@ class UEnhancedInputLocalPlayerSubsystem;
 class URoadsideVehiclePrompt;
 class ARoadsideHatchback;
 class ARoadsideVehiclePart;
+class ARoadsideFuelCan;
 enum class ERoadsideVehicleMountType : uint8;
 struct FInputActionValue;
 
@@ -117,8 +118,12 @@ private:
 	/** The carried part if it belongs to no vehicle, or null. */
 	ARoadsideVehiclePart* GetCarriedLoosePart() const;
 	bool IsCarryingPart() const;
-	/** Whether the player stands at this part's place on the vehicle and faces it. */
-	bool IsAtPartPlace(const ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType) const;
+	/** The carried fuel can, or null. */
+	ARoadsideFuelCan* GetCarriedFuelCan() const;
+	/** Vehicle whose fuel filler the player stands at and faces, or null. */
+	ARoadsideHatchback* FindFuelFillerVehicle() const;
+	/** Whether the player stands at this place on a vehicle and faces it. */
+	bool IsAtPlace(const FVector& Place) const;
 	/** Vehicle at which the carried part would go, even if something is in its way, or null. */
 	ARoadsideHatchback* FindCarriedPartPlace() const;
 	void FitOrPutDownCarriedPart();
@@ -133,6 +138,8 @@ private:
 	/** True while a press can still enter the vehicle or remove a part. */
 	bool bVehicleInteractPending = false;
 	double VehicleInteractStartTime = 0.0;
+	/** True while interact is held to pour from the carried fuel can. */
+	bool bPouringFuel = false;
 	/** Fitted part under the crosshair when the press began. Unset if there was none. */
 	TWeakObjectPtr<ARoadsideHatchback> HeldPartVehicle;
 	ERoadsideVehicleMountType HeldPartType{};

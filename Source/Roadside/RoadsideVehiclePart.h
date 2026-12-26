@@ -35,7 +35,7 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	float GetCondition() const { return Condition; }
 
-	/** Litres in this part. Only fuel tanks use it. */
+	/** Litres in this part. Only fuel tanks and cans use it. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
 	float GetFuelLitres() const { return FuelLitres; }
 
@@ -44,7 +44,7 @@ public:
 
 	/** Name for use in prompts, such as "battery (80%)". */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Parts")
-	FText GetPartDisplayName() const;
+	virtual FText GetPartDisplayName() const;
 
 	UStaticMeshComponent* GetPartMesh() const { return PartMesh; }
 
@@ -65,6 +65,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual float GetMassKg() const;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle Part")
 	TObjectPtr<UStaticMeshComponent> PartMesh;
@@ -74,11 +75,11 @@ protected:
 	ERoadsideVehicleMountType PartType = ERoadsideVehicleMountType::Battery;
 
 	/** Condition from 0 (worn out) to 100 (new). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="100", Units="Percent", EditCondition="PartType != ERoadsideVehicleMountType::None", EditConditionHides))
 	float Condition = 80.0f;
 
-	/** Fuel in the tank, in litres. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="40", EditCondition="PartType == ERoadsideVehicleMountType::FuelTank", EditConditionHides))
+	/** Fuel in the tank or can, in litres. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle Part", meta=(ClampMin="0", ClampMax="40", EditCondition="PartType == ERoadsideVehicleMountType::FuelTank || PartType == ERoadsideVehicleMountType::None", EditConditionHides))
 	float FuelLitres = 30.0f;
 
 	/** The tank leaks below this condition. */

@@ -514,6 +514,16 @@ A car without a changed value should show 80%.
 4. Stop and get out with the lights on. They should stay on.
 5. Stop playing. Set **Headlight Battery Drain Per Minute** under **Vehicle > Lights** to 240 on the car and play again. Switch the lights on without starting the engine. After about 20 seconds they should go out with **Battery dead**, and **R** should not start the car. Do not save the map.
 
+## Check refuelling
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Drag `/Game/Vehicle/Prototype/BP_FuelCan` onto the road near the car, just above the ground. Set **Fuel Litres** under **Vehicle > Mechanical** to 0 on the car. Do not save the map.
+2. Press **Play**, get in and check the prompt shows **Out of fuel**. Get out and tap **E** on the can to pick it up.
+3. Stand by the dark fuel cap on the right side of the car, behind the rear door, and face it. The prompt should show **[Hold E] Pour from fuel can (10 L)** with the tank's fuel below.
+4. Hold **E** for about three seconds. About 3 litres should move to the tank. Let go and check it stops and you still hold the can.
+5. Hold **E** again and turn away. Pouring should stop. Turn back and pour the rest. The can should show **(empty)**, and tapping **E** should put it down.
+6. Get in, start the engine and drive.
+7. Stop playing. Set **Fuel Litres** to 38 on the car and play again. Pouring should stop after about two seconds with **Fuel tank full**. Do not save the map.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.

@@ -55,8 +55,13 @@ void ARoadsideVehiclePart::BeginPlay()
 	SetActorTickEnabled(PartType == ERoadsideVehicleMountType::FuelTank);
 	if (PartMesh->GetStaticMesh())
 	{
-		DropMesh(PartMesh, ARoadsideHatchback::GetPartMass(PartType), FVector::ZeroVector);
+		DropMesh(PartMesh, GetMassKg(), FVector::ZeroVector);
 	}
+}
+
+float ARoadsideVehiclePart::GetMassKg() const
+{
+	return ARoadsideHatchback::GetPartMass(PartType);
 }
 
 FText ARoadsideVehiclePart::GetPartDisplayName() const
@@ -81,7 +86,7 @@ bool ARoadsideVehiclePart::PickUp(ARoadsideCharacter* Carrier)
 
 bool ARoadsideVehiclePart::PutDown(bool bForce)
 {
-	return HasAuthority() && PutDownMesh(PartMesh, ARoadsideHatchback::GetPartMass(PartType), bForce);
+	return HasAuthority() && PutDownMesh(PartMesh, GetMassKg(), bForce);
 }
 
 bool ARoadsideVehiclePart::IsInSight(const FVector& Start, const FVector& End, const AActor* Observer, float& OutDistance) const

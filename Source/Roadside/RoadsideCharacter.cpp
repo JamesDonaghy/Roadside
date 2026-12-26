@@ -17,6 +17,7 @@
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Roadside.h"
+#include "RoadsideFuelCan.h"
 #include "RoadsideHatchback.h"
 #include "RoadsideVehiclePart.h"
 #include "RoadsideVehiclePrompt.h"
@@ -112,6 +113,13 @@ void ARoadsideCharacter::StartVehicleInteract()
 	// afterwards does not also remove a part or enter the vehicle.
 	if (IsCarryingPart())
 	{
+		const ARoadsideFuelCan* FuelCan = GetCarriedFuelCan();
+		const ARoadsideHatchback* FillerVehicle = FuelCan && FuelCan->GetFuelLitres() > 0.0f ? FindFuelFillerVehicle() : nullptr;
+		if (FillerVehicle && FillerVehicle->CanRefuel())
+		{
+			bPouringFuel = true;
+			return;
+		}
 		FitOrPutDownCarriedPart();
 		return;
 	}
@@ -148,6 +156,17 @@ void ARoadsideCharacter::StartVehicleInteract()
 
 void ARoadsideCharacter::HoldVehicleInteract()
 {
+	if (bPouringFuel)
+	{
+		// Walking or looking away, an empty can or a full tank ends this press.
+		ARoadsideFuelCan* FuelCan = GetCarriedFuelCan();
+		bPouringFuel = FuelCan && FuelCan->Pour(FindFuelFillerVehicle(), GetWorld()->GetDeltaSeconds());
+		if (!bPouringFuel)
+		{
+			UpdateVehiclePrompt();
+		}
+		return;
+	}
 	ARoadsideHatchback* Vehicle = HeldPartVehicle.Get();
 	if (!bVehicleInteractPending || !Vehicle)
 	{
@@ -187,6 +206,7 @@ void ARoadsideCharacter::ReleaseVehicleInteract()
 void ARoadsideCharacter::ResetVehicleInteract()
 {
 	bVehicleInteractPending = false;
+	bPouringFuel = false;
 	HeldPartVehicle.Reset();
 	HeldPartType = ERoadsideVehicleMountType::None;
 }
@@ -283,10 +303,32 @@ bool ARoadsideCharacter::IsCarryingPart() const
 	return GetCarriedLoosePart() || GetCarriedPartVehicle();
 }
 
-bool ARoadsideCharacter::IsAtPartPlace(const ARoadsideHatchback* Vehicle, ERoadsideVehicleMountType PartType) const
+ARoadsideFuelCan* ARoadsideCharacter::GetCarriedFuelCan() const
+{
+	return Cast<ARoadsideFuelCan>(GetCarriedLoosePart());
+}
+
+ARoadsideHatchback* ARoadsideCharacter::FindFuelFillerVehicle() const
+{
+	ARoadsideHatchback* NearestVehicle = nullptr;
+	double NearestDistance = TNumericLimits<double>::Max();
+	for (TActorIterator<ARoadsideHatchback> It(GetWorld()); It; ++It)
+	{
+		const FVector Filler = It->GetFuelFillerLocation();
+		const double Distance = FVector::DistSquared(GetActorLocation(), Filler);
+		if (Distance < NearestDistance && IsAtPlace(Filler))
+		{
+			NearestVehicle = *It;
+			NearestDistance = Distance;
+		}
+	}
+	return NearestVehicle;
+}
+
+bool ARoadsideCharacter::IsAtPlace(const FVector& Place) const
 {
 	// Ignore height, so the player need not look down at a wheel or the engine bay.
-	const FVector ToPlace = Vehicle->GetPartPlaceLocation(PartType) - GetActorLocation();
+	const FVector ToPlace = Place - GetActorLocation();
 	return ToPlace.SizeSquared() <= FMath::Square(220.0f)
 		&& FVector::DotProduct(ToPlace.GetSafeNormal2D(), GetActorForwardVector()) >= 0.85f;
 }
@@ -294,18 +336,23 @@ bool ARoadsideCharacter::IsAtPartPlace(const ARoadsideHatchback* Vehicle, ERoads
 ARoadsideHatchback* ARoadsideCharacter::FindCarriedPartPlace() const
 {
 	const ARoadsideVehiclePart* LoosePart = GetCarriedLoosePart();
+	if (GetCarriedFuelCan())
+	{
+		return nullptr;
+	}
 	if (!LoosePart)
 	{
 		ARoadsideHatchback* Vehicle = GetCarriedPartVehicle();
-		return Vehicle && IsAtPartPlace(Vehicle, CarriedPartType) ? Vehicle : nullptr;
+		return Vehicle && IsAtPlace(Vehicle->GetPartPlaceLocation(CarriedPartType)) ? Vehicle : nullptr;
 	}
 	// A separate part fits any vehicle, so use the closest one the player faces.
 	ARoadsideHatchback* NearestVehicle = nullptr;
 	double NearestDistance = TNumericLimits<double>::Max();
 	for (TActorIterator<ARoadsideHatchback> It(GetWorld()); It; ++It)
 	{
-		const double Distance = FVector::DistSquared(GetActorLocation(), It->GetPartPlaceLocation(LoosePart->GetPartType()));
-		if (Distance < NearestDistance && IsAtPartPlace(*It, LoosePart->GetPartType()))
+		const FVector Place = It->GetPartPlaceLocation(LoosePart->GetPartType());
+		const double Distance = FVector::DistSquared(GetActorLocation(), Place);
+		if (Distance < NearestDistance && IsAtPlace(Place))
 		{
 			NearestVehicle = *It;
 			NearestDistance = Distance;
@@ -348,6 +395,14 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 		const ARoadsideVehiclePart* CarriedPart = GetCarriedLoosePart();
 		const ERoadsideVehicleMountType CarriedType = CarriedPart ? CarriedPart->GetPartType() : CarriedPartType;
 		const FText PartName = CarriedPart ? CarriedPart->GetPartDisplayName() : GetCarriedPartVehicle()->GetPartDisplayName(CarriedType);
+		const ARoadsideFuelCan* FuelCan = GetCarriedFuelCan();
+		const ARoadsideHatchback* FillerVehicle = FuelCan ? FindFuelFillerVehicle() : nullptr;
+		if (FillerVehicle && FuelCan->GetFuelLitres() > 0.0f && FillerVehicle->CanRefuel())
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "PourFuel", "[Hold E] Pour from {0}\n{1}"),
+				PartName, FillerVehicle->GetPartDisplayName(ERoadsideVehicleMountType::FuelTank)));
+			return;
+		}
 		const ARoadsideHatchback* PlaceVehicle = FindCarriedPartPlace();
 		const FText BlockingName = PlaceVehicle ? PlaceVehicle->GetBlockingPartName(CarriedType) : FText::GetEmpty();
 		if (PlaceVehicle && (CarriedPart ? PlaceVehicle->CanFitPart(CarriedPart) : PlaceVehicle->CanReattachPart(CarriedType)))
@@ -361,6 +416,14 @@ void ARoadsideCharacter::UpdateVehiclePrompt()
 		else if (!BlockingName.IsEmpty())
 		{
 			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "PartBlocked", "Remove the {1} first\n[E] Put down {0}"), PartName, BlockingName));
+		}
+		else if (FillerVehicle && FillerVehicle->IsFuelTankFull())
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "FuelTankFull", "Fuel tank full\n[E] Put down {0}"), PartName));
+		}
+		else if (FillerVehicle && !FillerVehicle->IsFuelTankFitted())
+		{
+			VehiclePrompt->SetPrompt(FText::Format(NSLOCTEXT("RoadsideVehicle", "FillerNoTank", "No fuel tank\n[E] Put down {0}"), PartName));
 		}
 		else
 		{

@@ -97,6 +97,26 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool HasFuel() const;
 
+	/** Most fuel the tank holds, in litres. */
+	static constexpr float FuelTankCapacity = 40.0f;
+
+	bool IsFuelTankFitted() const { return IsPartFitted(ERoadsideVehicleMountType::FuelTank); }
+
+	/** Whether the fitted tank has no room for more fuel. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool IsFuelTankFull() const;
+
+	/** Whether fuel can be poured in: parked and unoccupied, with a fuel tank that is not full. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
+	bool CanRefuel() const;
+
+	/** Adds fuel to the tank and returns the litres that went in. */
+	UFUNCTION(BlueprintCallable, Category="Vehicle|Mechanical")
+	float AddFuel(float Litres);
+
+	/** Where the player pours fuel in. */
+	FVector GetFuelFillerLocation() const;
+
 	/** Whether the engine has everything it needs to run. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool CanEngineRun() const;
@@ -240,6 +260,10 @@ protected:
 	/** Fuel tank under the rear hatch, attached to FuelTankMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
 	TObjectPtr<UStaticMeshComponent> FuelTankPart;
+
+	/** Fuel cap on the side of the car, in chassis-local space. Move it in the Blueprint to suit the car's body. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
+	TObjectPtr<UStaticMeshComponent> FuelFiller;
 
 	/** Fuel tank condition from 0 (badly holed) to 100 (new). Goes with the tank when it is removed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ClampMax="100", Units="Percent"))
