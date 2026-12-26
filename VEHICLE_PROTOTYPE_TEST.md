@@ -1,6 +1,6 @@
 # Hatchback prototype — run and test
 
-> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Once in the car, hold **R** until the engine starts before driving. Tap it to stop. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
+> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Once in the car, hold **R** until the engine starts before driving. Tap it to stop. Tap **L** to switch the headlights. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
 
 ## Open the game
 
@@ -505,6 +505,14 @@ A car without a changed value should show 80%.
 2. Hold **R** until it starts and keep holding. It should stay on. Let go, then tap **R** to stop it.
 3. Stop playing. Set **Battery Condition** to 20 and **Engine Condition** to 0 on the car, under **Vehicle > Mechanical**, and play again. Starting should take about 5 seconds. Letting go early should mean starting over.
 4. Stop playing. Set **Battery Condition** to 3 and play again. Holding **R** should end in **Battery dead**. Do not save the map.
+
+## Check the headlights
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest`. Select **Sun** and set its **Rotation** Y (pitch) to 45, which puts it below the horizon. It should go dark. Do not save the map.
+2. Press **Play** and get in without starting the engine. Tap **L**. The road ahead should light up and the prompt should change to **[L] Turn headlights off**.
+3. Start the engine and drive. The lights should follow the car. Tap **L** to switch them off and on while moving.
+4. Stop and get out with the lights on. They should stay on.
+5. Stop playing. Set **Headlight Battery Drain Per Minute** under **Vehicle > Lights** to 240 on the car and play again. Switch the lights on without starting the engine. After about 20 seconds they should go out with **Battery dead**, and **R** should not start the car. Do not save the map.
 
 ## Source and regeneration
 

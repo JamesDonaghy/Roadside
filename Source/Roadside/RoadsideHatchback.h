@@ -13,6 +13,7 @@ class ARoadsideVehiclePart;
 class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
+class USpotLightComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
 class URoadsideVehiclePrompt;
@@ -110,6 +111,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Mechanical")
 	void StopEngine();
+
+	/** Whether the headlights are switched on and have battery power. They work without the engine. */
+	UFUNCTION(BlueprintPure, Category="Vehicle|Lights")
+	bool AreHeadlightsLit() const { return bHeadlightsOn && HasBatteryPower(); }
 
 	/** Litres per minute currently leaking from the fitted fuel tank. */
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
@@ -280,6 +285,21 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
 	float CrashDamagePerKmh = 1.0f;
 
+	/** Headlights, in chassis-local space. Move them in the Blueprint to suit the car's body. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Lights")
+	TObjectPtr<USpotLightComponent> LeftHeadlight;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Lights")
+	TObjectPtr<USpotLightComponent> RightHeadlight;
+
+	/** Position of the headlight switch. It stays on when the driver gets out or the battery dies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Lights")
+	bool bHeadlightsOn = false;
+
+	/** Battery condition lost per minute while the headlights are lit, on top of the running engine's use. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Lights", meta=(ClampMin="0"))
+	float HeadlightBatteryDrainPerMinute = 2.0f;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -309,6 +329,10 @@ protected:
 	/** Hold to crank the engine until it starts. Press to stop it. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> IgnitionAction;
+
+	/** Switches the headlights on or off. */
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> HeadlightsAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input|Vehicle")
 	TObjectPtr<UInputAction> VehicleInteractAction;
@@ -351,6 +375,9 @@ private:
 	void PressIgnition();
 	void ReleaseIgnition();
 	void CrankEngine(float DeltaSeconds);
+	void ToggleHeadlights();
+	/** Drains the battery while the headlights are lit, and shows or hides them. */
+	void UpdateHeadlights(float DeltaSeconds);
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();
 	float AppliedEnginePowerScale = 1.0f;

@@ -8,7 +8,8 @@ if not bp_class:
 default = unreal.get_default_object(bp_class)
 context = default.get_editor_property('vehicle_mapping_context')
 actions = [default.get_editor_property(name) for name in
-           ('throttle_action', 'brake_reverse_action', 'steering_action', 'ignition_action')]
+           ('throttle_action', 'brake_reverse_action', 'steering_action', 'ignition_action',
+            'headlights_action')]
 if not context or not all(actions):
     raise RuntimeError('Driving Blueprint is missing input assets')
 mapping_data = context.get_editor_property('default_key_mappings')
@@ -20,7 +21,7 @@ for mapping in mappings:
     modifiers = [m.get_class().get_name() for m in mapping.get_editor_property('modifiers')]
     actual[key] = (action.get_name(), modifiers)
 expected = {'W', 'S', 'A', 'D', 'Gamepad_RightTriggerAxis', 'Gamepad_LeftTriggerAxis', 'Gamepad_LeftX',
-            'R', 'Gamepad_FaceButton_Top'}
+            'R', 'Gamepad_FaceButton_Top', 'L', 'Gamepad_DPad_Up'}
 if set(actual) != expected or 'InputModifierNegate' not in actual['A'][1]:
     raise RuntimeError(f'Unexpected driving mappings: {actual}')
 if not default.get_components_by_class(unreal.SkeletalMeshComponent)[0].get_editor_property('skeletal_mesh_asset'):

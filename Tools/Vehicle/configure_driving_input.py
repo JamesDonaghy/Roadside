@@ -28,6 +28,7 @@ throttle = make_action('IA_HatchbackThrottle')
 brake = make_action('IA_HatchbackBrakeReverse')
 steer = make_action('IA_HatchbackSteering')
 ignition = make_action('IA_HatchbackIgnition', unreal.InputActionValueType.BOOLEAN)
+headlights = make_action('IA_HatchbackHeadlights', unreal.InputActionValueType.BOOLEAN)
 context = get_or_create('IMC_Hatchback', unreal.InputMappingContext, unreal.InputMappingContext_Factory)
 if not context:
     raise RuntimeError('Could not create hatchback mapping context')
@@ -37,7 +38,8 @@ context.unmap_all()
 for action, keys in ((throttle, ('W', 'Gamepad_RightTriggerAxis')),
                      (brake, ('S', 'Gamepad_LeftTriggerAxis')),
                      (steer, ('D', 'A', 'Gamepad_LeftX')),
-                     (ignition, ('R', 'Gamepad_FaceButton_Top'))):
+                     (ignition, ('R', 'Gamepad_FaceButton_Top')),
+                     (headlights, ('L', 'Gamepad_DPad_Up'))):
     for key in keys:
         input_key = unreal.Key()
         input_key.set_editor_property('key_name', unreal.Name(key))
@@ -66,7 +68,7 @@ for path in (source_bp, bp_path):
     default = unreal.get_default_object(bp_class)
     for name, value in (('vehicle_mapping_context', context), ('throttle_action', throttle),
                         ('brake_reverse_action', brake), ('steering_action', steer),
-                        ('ignition_action', ignition)):
+                        ('ignition_action', ignition), ('headlights_action', headlights)):
         default.set_editor_property(name, value)
     if not unreal.EditorAssetLibrary.save_loaded_asset(unreal.EditorAssetLibrary.load_asset(path), False):
         raise RuntimeError('Could not save ' + path)

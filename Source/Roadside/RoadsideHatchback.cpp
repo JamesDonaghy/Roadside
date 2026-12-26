@@ -13,6 +13,7 @@
 #include "InputMappingContext.h"
 #include "RoadsideCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
@@ -146,6 +147,24 @@ ARoadsideHatchback::ARoadsideHatchback()
 		this->*Part.Component = Component;
 	}
 
+	auto AddHeadlight = [this](FName Name, float Side)
+	{
+		USpotLightComponent* Light = CreateDefaultSubobject<USpotLightComponent>(Name);
+		Light->SetupAttachment(GetMesh());
+		// Just in front of the lamp, dipped onto the road.
+		Light->SetRelativeLocationAndRotation(FVector(212.0f, 45.0f * Side, 84.5f), FRotator(-3.0f, 2.0f * Side, 0.0f));
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(1500.0f);
+		Light->SetLightColor(FLinearColor(1.0f, 0.85f, 0.62f));
+		Light->SetAttenuationRadius(6000.0f);
+		Light->SetInnerConeAngle(5.0f);
+		Light->SetOuterConeAngle(32.0f);
+		Light->SetVisibility(false);
+		return Light;
+	};
+	LeftHeadlight = AddHeadlight(TEXT("LeftHeadlight"), -1.0f);
+	RightHeadlight = AddHeadlight(TEXT("RightHeadlight"), 1.0f);
+
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
 	CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
@@ -173,6 +192,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	}
 	CrankEngine(DeltaSeconds);
 	DrainBattery(DeltaSeconds);
+	UpdateHeadlights(DeltaSeconds);
 	WearAirFilter(DeltaSeconds);
 	UpdateEngineTemperature(DeltaSeconds);
 	UpdateFuel(DeltaSeconds);
@@ -669,6 +689,10 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ReleaseIgnition);
 		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ReleaseIgnition);
 	}
+	if (HeadlightsAction)
+	{
+		EnhancedInput->BindAction(HeadlightsAction, ETriggerEvent::Started, this, &ARoadsideHatchback::ToggleHeadlights);
+	}
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetThrottle);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ResetThrottle);
@@ -765,6 +789,24 @@ void ARoadsideHatchback::CrankEngine(float DeltaSeconds)
 	{
 		UpdateVehiclePrompt();
 	}
+}
+
+void ARoadsideHatchback::ToggleHeadlights()
+{
+	bHeadlightsOn = !bHeadlightsOn;
+	UpdateVehiclePrompt();
+}
+
+void ARoadsideHatchback::UpdateHeadlights(float DeltaSeconds)
+{
+	if (HasAuthority() && AreHeadlightsLit())
+	{
+		SetPartCondition(ERoadsideVehicleMountType::Battery, BatteryCondition - HeadlightBatteryDrainPerMinute * DeltaSeconds / 60.0f);
+	}
+	// Checked again because the battery may have just died. This does nothing when unchanged.
+	const bool bLit = AreHeadlightsLit();
+	LeftHeadlight->SetVisibility(bLit);
+	RightHeadlight->SetVisibility(bLit);
 }
 
 float ARoadsideHatchback::GetFuelLeakPerMinute() const
@@ -1074,6 +1116,8 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	}
 	if (bCanExit)
 	{
+		// Shows the switch even without power, so it is clear what will happen once power returns.
+		Lines.Add(bHeadlightsOn ? NSLOCTEXT("RoadsideVehicle", "HeadlightsOff", "[L] Turn headlights off") : NSLOCTEXT("RoadsideVehicle", "HeadlightsOn", "[L] Turn headlights on"));
 		Lines.Add(NSLOCTEXT("RoadsideVehicle", "Exit", "[E] Exit vehicle"));
 	}
 	VehiclePrompt->SetPrompt(FText::Join(FText::FromString(TEXT("\n")), Lines));

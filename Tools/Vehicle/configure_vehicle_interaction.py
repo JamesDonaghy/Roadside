@@ -41,7 +41,8 @@ for path in ['/Game/FirstPerson/Blueprints/BP_FirstPersonCharacter',
     if path.endswith('/BP_RoadsideHatchback'):
         driving = unreal.get_default_object(unreal.EditorAssetLibrary.load_blueprint_class(
             '/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving'))
-        for property_name in ['vehicle_mapping_context', 'throttle_action', 'brake_reverse_action', 'steering_action', 'ignition_action']:
+        for property_name in ['vehicle_mapping_context', 'throttle_action', 'brake_reverse_action', 'steering_action', 'ignition_action',
+                              'headlights_action']:
             default.set_editor_property(property_name, driving.get_editor_property(property_name))
     if not unreal.EditorAssetLibrary.save_loaded_asset(unreal.EditorAssetLibrary.load_asset(path), False):
         raise RuntimeError('Could not save ' + path)
