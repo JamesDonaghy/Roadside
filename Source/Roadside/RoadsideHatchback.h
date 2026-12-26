@@ -12,6 +12,7 @@ class ARoadsideCharacter;
 class ARoadsideVehiclePart;
 class UInputAction;
 class UInputMappingContext;
+class UMaterialInstanceDynamic;
 class UEnhancedInputLocalPlayerSubsystem;
 class USpotLightComponent;
 class USpringArmComponent;
@@ -324,6 +325,27 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Lights", meta=(ClampMin="0"))
 	float HeadlightBatteryDrainPerMinute = 2.0f;
 
+	/** Turns with the front wheels. Optional, and placed in the Blueprint like the needles below. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard")
+	TObjectPtr<UStaticMeshComponent> SteeringWheel;
+
+	/** Degrees the steering wheel turns for each degree of the front wheels. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard", meta=(ClampMin="0"))
+	float SteeringWheelRatio = 3.5f;
+
+	/** Dial needles, modelled pointing at the start of the dial. Without a speed needle the car shows its readings as text. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard")
+	TObjectPtr<UStaticMeshComponent> SpeedNeedle;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard")
+	TObjectPtr<UStaticMeshComponent> TemperatureNeedle;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard")
+	TObjectPtr<UStaticMeshComponent> FuelNeedle;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Dashboard")
+	TObjectPtr<UStaticMeshComponent> BatteryNeedle;
+
 	/** Chase view for driving tests. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -402,6 +424,15 @@ private:
 	void ToggleHeadlights();
 	/** Drains the battery while the headlights are lit, and shows or hides them. */
 	void UpdateHeadlights(float DeltaSeconds);
+	/** Finds the lamp and dial materials that light up, if the car's meshes have any. */
+	void CreateGlowMaterials();
+	/** Lamp and dial materials that glow while the headlights are lit. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> GlowMaterials;
+	bool bGlowing = false;
+	bool HasDials() const;
+	void UpdateSteeringWheel();
+	void UpdateDials(float DeltaSeconds);
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();
 	float AppliedEnginePowerScale = 1.0f;
@@ -423,7 +454,7 @@ private:
 	FText GetDashboardText() const;
 	UPROPERTY(Transient)
 	TObjectPtr<URoadsideVehiclePrompt> VehiclePrompt;
-	/** Plain text until the car has real dials. */
+	/** Plain text for a car without dials. */
 	UPROPERTY(Transient)
 	TObjectPtr<URoadsideVehiclePrompt> Dashboard;
 	FTimerHandle VehiclePromptTimer;

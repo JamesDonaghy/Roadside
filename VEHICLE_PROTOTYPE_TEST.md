@@ -544,7 +544,7 @@ A car without a changed value should show 80%.
 
 ## Check the new car's interior
 
-1. Open `Lvl_VehicleTest`, press **Play** and get in the new car. You should see the road over the dashboard, with the steering wheel in front of you and the four dials visible through it. The dials do not move yet, so use the text in the corner.
+1. Open `Lvl_VehicleTest`, press **Play** and get in the new car. You should see the road over the dashboard, with the steering wheel in front of you and the four dials visible through it.
 2. Drive, turn and brake. Nothing should block the road, flicker or poke into the view.
 3. Get out and walk around the car. Look through each window at the seats and trim. There should be no daylight through the gaps around closed doors.
 4. Remove a front and a rear door. The door trim, armrest and handle should come off with the door, and the seats should show through the opening. Fit both again.
@@ -559,6 +559,16 @@ A car without a changed value should show 80%.
 5. Remove the hatch, then the fuel tank. Its rests, the filler pipe and the jack should stay in the boot. Fit the tank again.
 6. Swap an engine or battery with the stand-in. Both cars should start. The parts look mismatched in the other car for now.
 7. Fit everything, put the bonnet and hatch back and drive.
+
+## Check the new car's dials, steering wheel and lamps
+
+1. Open `Lvl_VehicleTest`, press **Play** and get in the new car. There should be no text readings. The fuel needle should point to three quarters and the battery needle a little higher. The key prompts are in the bottom left corner.
+2. Start the engine and drive. The speed needle should follow your speed, and the temperature needle should creep up.
+3. Steer both ways. The steering wheel should turn the same way as the car and come back to the middle.
+4. Press **L**. The dial markings should light up, and from outside the headlamps and tail lamps should glow. This is easiest to see with the level's sun turned down; do not save the map afterwards. Press **L** again and everything should go dark.
+5. Stop playing. Set **Fuel Litres** to 4 and **Battery Condition** to 10 on the car and play again. Both needles should be near their red marks.
+6. Set **Battery Condition** to 0 and play again. The needles should rest at the start of their dials, and **L** should light nothing. Do not save the map.
+7. Get in the stand-in. It should still show its readings as text.
 
 ## Source and regeneration
 

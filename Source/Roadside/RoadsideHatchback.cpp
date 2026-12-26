@@ -11,6 +11,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "RoadsideCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -170,6 +171,19 @@ ARoadsideHatchback::ARoadsideHatchback()
 	LeftHeadlight = AddHeadlight(TEXT("LeftHeadlight"), -1.0f);
 	RightHeadlight = AddHeadlight(TEXT("RightHeadlight"), 1.0f);
 
+	auto AddDashboardPart = [this](FName Name)
+	{
+		UStaticMeshComponent* Component = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Component->SetupAttachment(GetMesh());
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return Component;
+	};
+	SteeringWheel = AddDashboardPart(TEXT("SteeringWheel"));
+	SpeedNeedle = AddDashboardPart(TEXT("SpeedNeedle"));
+	TemperatureNeedle = AddDashboardPart(TEXT("TemperatureNeedle"));
+	FuelNeedle = AddDashboardPart(TEXT("FuelNeedle"));
+	BatteryNeedle = AddDashboardPart(TEXT("BatteryNeedle"));
+
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetMesh());
 	CameraBoom->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
@@ -203,6 +217,8 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 	UpdateFuel(DeltaSeconds);
 	WearEngine(DeltaSeconds);
 	UpdateEnginePower();
+	UpdateDials(DeltaSeconds);
+	UpdateSteeringWheel();
 
 	// The prototype has no vehicle animation blueprint. Apply Chaos wheel data
 	// to the separate visual until a wheel animation graph drives the bone.
@@ -658,6 +674,7 @@ void ARoadsideHatchback::PostInitializeComponents()
 	Super::PostInitializeComponents();
 	// Report impacts to NotifyHit for crash damage.
 	GetMesh()->SetNotifyRigidBodyCollision(true);
+	CreateGlowMaterials();
 	DriverCamera->SetActive(bUseFirstPersonDrivingCamera);
 	DrivingCamera->SetActive(!bUseFirstPersonDrivingCamera);
 }
@@ -690,10 +707,14 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		if (Driver.IsValid())
 		{
 			VehiclePrompt = URoadsideVehiclePrompt::CreateFor(PlayerController);
-			Dashboard = URoadsideVehiclePrompt::CreateFor(PlayerController);
-			if (Dashboard)
+			// With dials the prompt goes in the corner, so that it does not cover them.
+			if (!HasDials())
 			{
-				Dashboard->SetPlacement(FVector2D(0.03f, 0.95f), FVector2D(0.0f, 1.0f));
+				Dashboard = URoadsideVehiclePrompt::CreateFor(PlayerController);
+			}
+			if (URoadsideVehiclePrompt* CornerText = HasDials() ? VehiclePrompt : Dashboard)
+			{
+				CornerText->SetPlacement(FVector2D(0.03f, 0.95f), FVector2D(0.0f, 1.0f));
 			}
 			if (VehiclePrompt)
 			{
@@ -853,6 +874,85 @@ void ARoadsideHatchback::UpdateHeadlights(float DeltaSeconds)
 	const bool bLit = AreHeadlightsLit();
 	LeftHeadlight->SetVisibility(bLit);
 	RightHeadlight->SetVisibility(bLit);
+	if (bGlowing != bLit)
+	{
+		bGlowing = bLit;
+		for (UMaterialInstanceDynamic* Material : GlowMaterials)
+		{
+			Material->SetScalarParameterValue(TEXT("Glow"), bLit ? 1.0f : 0.0f);
+		}
+	}
+}
+
+void ARoadsideHatchback::CreateGlowMaterials()
+{
+	// Material slot names on the body and the needles. The materials set their own colour and brightness.
+	const FName SlotNames[] = { TEXT("Headlamp"), TEXT("TailLamp"), TEXT("DialMark"), TEXT("DialWarning"), TEXT("DialNeedle") };
+	UMeshComponent* const Components[] = { GetMesh(), SpeedNeedle, TemperatureNeedle, FuelNeedle, BatteryNeedle };
+	for (UMeshComponent* Component : Components)
+	{
+		for (const FName SlotName : SlotNames)
+		{
+			const int32 Index = Component->GetMaterialIndex(SlotName);
+			UMaterialInstanceDynamic* Material = Index != INDEX_NONE ? Component->CreateDynamicMaterialInstance(Index) : nullptr;
+			if (Material)
+			{
+				GlowMaterials.Add(Material);
+			}
+		}
+	}
+}
+
+bool ARoadsideHatchback::HasDials() const
+{
+	return SpeedNeedle->GetStaticMesh() != nullptr;
+}
+
+void ARoadsideHatchback::UpdateSteeringWheel()
+{
+	UChaosWheeledVehicleMovementComponent* Movement = CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement());
+	if (!SteeringWheel->GetStaticMesh() || !Movement->PhysicsVehicleOutput())
+	{
+		return;
+	}
+	// A removed wheel does not steer, so follow whichever front wheel is turned most.
+	float SteerAngle = 0.0f;
+	for (int32 Index = 0; Index < FMath::Min(2, Movement->Wheels.Num()); ++Index)
+	{
+		const float Angle = Movement->Wheels[Index] ? Movement->Wheels[Index]->GetSteerAngle() : 0.0f;
+		SteerAngle = FMath::Abs(Angle) > FMath::Abs(SteerAngle) ? Angle : SteerAngle;
+	}
+	// Roll turns it around its own middle and keeps the tilt set in the Blueprint.
+	FRotator Rotation = SteeringWheel->GetRelativeRotation();
+	Rotation.Roll = SteerAngle * SteeringWheelRatio;
+	SteeringWheel->SetRelativeRotation(Rotation);
+}
+
+void ARoadsideHatchback::UpdateDials(float DeltaSeconds)
+{
+	if (!HasDials())
+	{
+		return;
+	}
+	// Moves a needle smoothly to its reading. Both ends match the marks drawn on the dial.
+	auto MoveNeedle = [DeltaSeconds](UStaticMeshComponent* Needle, float Value, float Lowest, float Highest)
+	{
+		constexpr float Sweep = 270.0f;
+		constexpr float NeedleSpeed = 6.0f;
+		const float Target = Sweep * FMath::GetMappedRangeValueClamped(FVector2f(Lowest, Highest), FVector2f(0.0f, 1.0f), Value);
+		FRotator Rotation = Needle->GetRelativeRotation();
+		// Rounding can turn a needle at rest into almost a full circle.
+		const float Current = FRotator::ClampAxis(Rotation.Roll);
+		Rotation.Roll = FMath::FInterpTo(Current > (Sweep + 360.0f) / 2.0f ? 0.0f : Current, Target, DeltaSeconds, NeedleSpeed);
+		Needle->SetRelativeRotation(Rotation);
+	};
+	const float SpeedKmh = FMath::Abs(CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->GetForwardSpeed()) * 0.036f;
+	const bool bPower = HasBatteryPower();
+	// The speed needle is driven by a cable. The others fall to the start of the dial without power.
+	MoveNeedle(SpeedNeedle, SpeedKmh, 0.0f, 160.0f);
+	MoveNeedle(TemperatureNeedle, bPower && IsPartFitted(ERoadsideVehicleMountType::Engine) ? EngineTemperature : 0.0f, 20.0f, 140.0f);
+	MoveNeedle(FuelNeedle, bPower && IsFuelTankFitted() ? FuelLitres : 0.0f, 0.0f, FuelTankCapacity);
+	MoveNeedle(BatteryNeedle, bPower ? BatteryCondition : 0.0f, 0.0f, 100.0f);
 }
 
 float ARoadsideHatchback::GetFuelLeakPerMinute() const

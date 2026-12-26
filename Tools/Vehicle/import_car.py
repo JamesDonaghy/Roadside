@@ -1,4 +1,4 @@
-"""Import the new car's body, panels, wheels and mechanical parts, and set up BP_RoadsideCar.
+"""Import the new car's body, panels, wheels, mechanical parts and moving dashboard parts, and set up BP_RoadsideCar.
 
 Run in Unreal with the editor closed, after create_car_parts.py. Safe to run again: it
 replaces the car's own meshes and settings. The stand-in hatchback is only read.
@@ -26,6 +26,12 @@ COLOURS = {
     'Cloth': ((0.115, 0.105, 0.085), 0.95, 0), 'ClothDark': ((0.040, 0.042, 0.045), 0.9, 0),
     'Lining': ((0.27, 0.25, 0.21), 0.95, 0),
     'Glass': ((0.012, 0.017, 0.018), 0.08, 0),
+}
+# What lights up with the headlights: colour, roughness, glow colour, brightness. Tune them in the MI_Car_ materials.
+LIGHTS = {
+    'Headlamp': ((0.62, 0.60, 0.52), 0.16, (1.0, 0.80, 0.52), 40), 'TailLamp': ((0.30, 0.012, 0.010), 0.25, (1.0, 0.02, 0.012), 4),
+    'DialMark': ((0.62, 0.58, 0.48), 0.5, (1.0, 0.72, 0.38), 1.5), 'DialWarning': ((0.45, 0.03, 0.02), 0.5, (1.0, 0.04, 0.02), 1.5),
+    'DialNeedle': ((0.65, 0.16, 0.02), 0.5, (1.0, 0.28, 0.03), 2),
 }
 GLASS_OPACITY = 0.3
 
@@ -59,18 +65,53 @@ def make_base_material(name, translucent):
     return material
 
 
+def make_light_material():
+    """Glow is switched between 0 and 1 by the car. Its colour and brightness are set per material."""
+    path = ROOT + '/Materials/M_CarLight'
+    if library.does_asset_exist(path):
+        return library.load_asset(path)
+    material = assets.create_asset('M_CarLight', ROOT + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property('used_with_skeletal_mesh', True)
+    properties = unreal.MaterialProperty
+
+    def parameter(kind, label, y):
+        node = editing.create_material_expression(material, kind, -600, y)
+        node.set_editor_property('parameter_name', label)
+        return node
+
+    def multiply(a, b, y):
+        node = editing.create_material_expression(material, unreal.MaterialExpressionMultiply, -300, y)
+        editing.connect_material_expressions(a, '', node, 'A')
+        editing.connect_material_expressions(b, '', node, 'B')
+        return node
+
+    scalar, vector = unreal.MaterialExpressionScalarParameter, unreal.MaterialExpressionVectorParameter
+    editing.connect_material_property(parameter(vector, 'Colour', 0), '', properties.MP_BASE_COLOR)
+    editing.connect_material_property(parameter(scalar, 'Roughness', 250), '', properties.MP_ROUGHNESS)
+    strength = multiply(parameter(scalar, 'Glow', 350), parameter(scalar, 'Brightness', 450), 400)
+    editing.connect_material_property(multiply(parameter(vector, 'GlowColour', 550), strength, 550), '', properties.MP_EMISSIVE_COLOR)
+    save(material)
+    return material
+
+
 def get_material(name):
     path = f'{ROOT}/Materials/MI_Car_{name}'
     if library.does_asset_exist(path):
         return library.load_asset(path)
     glass = name == 'Glass'
-    colour, roughness, metallic = COLOURS[name]
+    light = name in LIGHTS
+    colour, roughness = (LIGHTS if light else COLOURS)[name][:2]
     instance = assets.create_asset('MI_Car_' + name, ROOT + '/Materials', unreal.MaterialInstanceConstant,
                                    unreal.MaterialInstanceConstantFactoryNew())
-    instance.set_editor_property('parent', make_base_material('M_CarGlass' if glass else 'M_Car', glass))
+    instance.set_editor_property('parent', make_light_material() if light else
+                                 make_base_material('M_CarGlass' if glass else 'M_Car', glass))
     editing.set_material_instance_vector_parameter_value(instance, 'Colour', unreal.LinearColor(*colour, 1))
     editing.set_material_instance_scalar_parameter_value(instance, 'Roughness', roughness)
-    editing.set_material_instance_scalar_parameter_value(instance, 'Metallic', metallic)
+    if light:
+        editing.set_material_instance_vector_parameter_value(instance, 'GlowColour', unreal.LinearColor(*LIGHTS[name][2], 1))
+        editing.set_material_instance_scalar_parameter_value(instance, 'Brightness', LIGHTS[name][3])
+    else:
+        editing.set_material_instance_scalar_parameter_value(instance, 'Metallic', COLOURS[name][2])
     if abs(editing.get_material_instance_vector_parameter_value(instance, 'Colour').r - colour[0]) > 0.001:
         raise RuntimeError('Could not set the colour of ' + name)
     save(instance)
@@ -169,6 +210,9 @@ def import_part(part):
     unreal.load_module('StaticMeshEditor')
     editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     editor.remove_collisions(mesh)
+    if 'tilt' in places[part]:
+        save(mesh)  # The steering wheel and needles never touch anything.
+        return mesh
     editor.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.NDOP26)
     if editor.get_simple_collision_count(mesh) + editor.get_convex_collision_count(mesh) < 1:
         raise RuntimeError('No collision on ' + part)
@@ -205,6 +249,12 @@ def set_up_blueprint(body, parts):
         component.set_editor_property('override_materials', [])
         if part_type:
             place(part_type, places[part]['place'])
+    for part, prop in [('SteeringWheel', 'steering_wheel'), ('SpeedNeedle', 'speed_needle'), ('TemperatureNeedle', 'temperature_needle'),
+                       ('FuelNeedle', 'fuel_needle'), ('BatteryNeedle', 'battery_needle')]:
+        component = car.get_editor_property(prop)
+        component.set_static_mesh(parts[part])
+        component.set_editor_property('relative_location', unreal.Vector(*places[part]['place']))
+        component.set_editor_property('relative_rotation', unreal.Rotator(pitch=-places[part]['tilt'], yaw=0, roll=0))
     # The body already has a fuel flap, so only the position is needed.
     filler = car.get_editor_property('fuel_filler')
     filler.set_static_mesh(None)

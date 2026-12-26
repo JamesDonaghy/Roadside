@@ -4,16 +4,23 @@ Same space as the rough shape: centimetres, X forward, Z up, +Y on the car's lef
 """
 import math
 
+import bpy
 from mathutils import Matrix, Vector
 
 import create_car_rough_shape as shape
 from create_car_rough_shape import bevel, box, circle, cut, make, prism, span
 
 DRIVER = 35            # Middle of the driver's seat, to the left of the car's middle.
-STEERING_WHEEL = Vector((37, DRIVER, 85))
+# High enough for the dials to show through it.
+STEERING_WHEEL = Vector((37, DRIVER, 88))
+STEERING_WHEEL_TILT = 24
 PREVIEW_MATERIALS = {    # Colour, roughness and grime for the Blender preview.
     'Cloth': ((0.115, 0.105, 0.085), 0.95, 0.3), 'ClothDark': ((0.040, 0.042, 0.045), 0.9, 0.3),
     'Lining': ((0.27, 0.25, 0.21), 0.95, 0.0),
+    # Separate materials for whatever lights up in the game.
+    'Headlamp': ((0.62, 0.60, 0.52), 0.16, 0.1), 'TailLamp': ((0.30, 0.012, 0.010), 0.25, 0.1),
+    'DialMark': ((0.62, 0.58, 0.48), 0.5, 0.0), 'DialWarning': ((0.45, 0.03, 0.02), 0.5, 0.0),
+    'DialNeedle': ((0.65, 0.16, 0.02), 0.5, 0.0),
 }
 
 
@@ -22,7 +29,7 @@ class Face:
 
     def __init__(self, origin, tilt):
         a = math.radians(tilt)
-        self.origin = Vector(origin)
+        self.origin, self.tilt = Vector(origin), tilt
         towards, up, right = Vector((-math.cos(a), 0, math.sin(a))), Vector((math.sin(a), 0, math.cos(a))), Vector((0, -1, 0))
         self.matrix = Matrix.Translation(self.origin) @ Matrix((right, towards, up)).transposed().to_4x4()
 
@@ -148,36 +155,91 @@ def vent(face, x0, x1, z0, z1):
     return items
 
 
+def lettering(face, text, x, z, size, material='DialMark'):
+    """Flat text on a dial, centred on (x, z)."""
+    curve = bpy.data.curves.new('Text', 'FONT')
+    curve.body, curve.size, curve.resolution_u = text, size, 2
+    curve.align_x, curve.align_y = 'CENTER', 'CENTER'
+    holder = bpy.data.objects.new('Text', curve)
+    bpy.context.scene.collection.objects.link(holder)
+    bpy.context.view_layer.update()
+    flat = bpy.data.meshes.new_from_object(holder.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    item = face.place(make('Lettering', [(x + v.co.x, 0.62, z + v.co.y) for v in flat.vertices],
+                           [tuple(p.vertices) for p in flat.polygons], material))
+    towards = face.matrix.to_3x3() @ Vector((0, 1, 0))
+    for polygon in item.data.polygons:
+        if polygon.normal.dot(towards) < 0:
+            polygon.flip()
+    bpy.data.objects.remove(holder)
+    return item
+
+
+# Name, middle (across the panel), size, marks, which marks warn, numbers or letters beside marks, and the label.
+# Needles sweep 270 degrees clockwise from the lower left. RoadsideHatchback.cpp has the matching ranges.
+DIAL_FACE = Face((58.65, DRIVER, 91), 11.6)
+DIAL_START, DIAL_SWEEP = 225, 270
+DIALS = [
+    ('Speed', -5.35, 5.1, 9, (), {0: '0', 2: '40', 4: '80', 6: '120', 8: '160'}, 'km/h'),
+    ('Temperature', 5.35, 5.1, 7, (5, 6), {0: '20', 2: '60', 4: '100', 6: '140'}, 'TEMP C'),
+    ('Fuel', -14.0, 3.3, 5, (0,), {0: 'E', 4: 'F'}, 'FUEL'),
+    ('Battery', 14.0, 3.3, 5, (0,), {0: '0', 4: '100'}, 'BATT'),
+]
+
+
+def body_offset(anchor):
+    return shape.curve_body(Vector(anchor)) - Vector(anchor)
+
+
 def build_dials():
-    """Speed and engine temperature, with smaller fuel and battery dials. The needles rest until step 5."""
+    """Speed and engine temperature, with smaller fuel and battery dials. The needles are separate parts."""
     half = 20.5
     hood = bevel(prism('DialHood', [(57, 83), (60.2, 98.6), (52, 100.8), (52, 102.4), (67, 102.4), (84, 91), (84, 83)],
                        DRIVER - half, DRIVER + half, 'Trim'), 0.8)
     ends = [bevel(prism('DialHoodEnd', [(56, 83), (52, 100.8), (52, 102.4), (67, 102.4), (84, 91), (84, 83)], *y, 'Trim'), 0.7)
             for y in ((DRIVER - half - 1.2, DRIVER - half + 1.2), (DRIVER + half - 1.2, DRIVER + half + 1.2))]
-    face = Face((58.65, DRIVER, 91), 11.6)
+    face = DIAL_FACE
     items = [hood, *ends]
     items.append(face.plate('DialPanel', rectangle(-19.2, 19.2, -6.6, 6.6), -0.4, 0.15, 'Black'))
-    for x, radius, ticks, needle in ((-6.2, 5.6, 9, 225), (6.2, 5.6, 7, 225), (-15.4, 3.3, 5, 215), (15.4, 3.3, 5, 215)):
+    for _, x, radius, marks, warnings, numbers, label in DIALS:
         items += [face.plate('DialRim', circle(x, 0, radius, 32), 0.1, 0.45, 'Steel'),
                   face.plate('Dial', circle(x, 0, radius - 0.35, 32), 0.3, 0.55, 'Gap')]
-        for index in range(ticks):
-            a = math.radians(225 - 270 * index / (ticks - 1))
-            c, s, near, far = math.cos(a), math.sin(a), radius - 1.5, radius - 0.6
-            w = 0.13
+        large = radius > 4
+        for index in range(marks):
+            a = math.radians(DIAL_START - DIAL_SWEEP * index / (marks - 1))
+            c, s, near, far = math.cos(a), math.sin(a), radius - (1.5 if large else 1.2), radius - 0.55
+            w = 0.14
+            colour = 'DialWarning' if index in warnings else 'DialMark'
             items.append(face.plate('Tick', [(x + near * c + w * s, near * s - w * c), (x + far * c + w * s, far * s - w * c),
                                              (x + far * c - w * s, far * s + w * c), (x + near * c - w * s, near * s + w * c)],
-                                    0.5, 0.65, 'White'))
-        a = math.radians(needle)
-        c, s, far = math.cos(a), math.sin(a), radius - 1.2
-        items += [face.plate('Needle', [(x + 0.3 * s, -0.3 * c), (x + far * c, far * s), (x - 0.3 * s, 0.3 * c)], 0.6, 0.8, 'Amber'),
-                  face.plate('NeedleCap', circle(x, 0, 0.7, 14), 0.6, 1.0, 'Black')]
+                                    0.5, 0.65, colour))
+            if index in numbers:
+                reach = radius - (2.35 if large else 1.75)
+                items.append(lettering(face, numbers[index], x + reach * c, reach * s, 1.25 if large else 1.05, colour))
+        items.append(lettering(face, label, x, -radius * 0.62, 1.05 if large else 0.85))
     return rigid(items, (62, DRIVER, 91))
 
 
+def build_needles():
+    """Each needle points at the start of its dial, modelled flat around its own middle.
+
+    Returns name: (items, position, tilt in degrees).
+    """
+    flat = Face((0, 0, 0), 0)
+    a = math.radians(DIAL_START)
+    c, s = math.cos(a), math.sin(a)
+    needles = {}
+    for name, x, radius, *_ in DIALS:
+        far, w = radius - 1.0, 0.24 if radius > 4 else 0.18
+        items = [flat.plate('Needle', [(-0.9 * c + w * s, -0.9 * s - w * c), (far * c + 0.06 * s, far * s - 0.06 * c),
+                                       (far * c - 0.06 * s, far * s + 0.06 * c), (-0.9 * c - w * s, -0.9 * s + w * c)], 0.72, 0.86, 'DialNeedle'),
+                 flat.plate('NeedleCap', circle(0, 0, 0.7, 14), 0.6, 1.0, 'Black')]
+        needles[name + 'Needle'] = (items, DIAL_FACE.matrix @ Vector((x, 0, 0)) + body_offset((62, DRIVER, 91)), DIAL_FACE.tilt)
+    return needles
+
+
 def build_steering_wheel():
-    """Kept apart from the rest, because step 5 will make it turn."""
-    face = Face(STEERING_WHEEL, 24)
+    """A separate part, modelled flat around its own middle so that it can turn. Returned like a needle."""
+    face = Face((0, 0, 0), 0)
     around, across = 48, 10
     radius, thickness = 18.3, 1.25
     vertices = []
@@ -194,10 +256,15 @@ def build_steering_wheel():
         items.append(bevel(face.plate('Spoke', [(side * 4, -3.2), (side * 18, -1.4), (side * 18, 1.0), (side * 4, 2.2)], -1.6, -0.4, 'Black'), 0.4))
     items += [bevel(face.plate('Spoke', [(-1.7, -18), (1.7, -18), (2.6, -3), (-2.6, -3)], -1.6, -0.4, 'Black'), 0.4),
               bevel(face.plate('Horn', [(-6.5, -4.6), (6.5, -4.6), (7.2, 0), (6, 4), (-6, 4), (-7.2, 0)], -2.6, 0.3, 'Trim'), 0.9, 3)]
+    return items, STEERING_WHEEL + body_offset(STEERING_WHEEL), STEERING_WHEEL_TILT
+
+
+def build_steering_column():
+    face = Face(STEERING_WHEEL, STEERING_WHEEL_TILT)
     column = [bevel(face.plate('Column', circle(0, -0.5, 4.2, 16), -24, -2.6, 'Trim'), 0.8)]
     for side in (1, -1):
         column.append(bevel(face.plate('Stalk', [(side * 3, -0.2), (side * 15, 1.8), (side * 15, 3.0), (side * 3, 1.2)], -6.4, -5.4, 'Black'), 0.3))
-    return rigid(items + column, STEERING_WHEEL)
+    return rigid(column, STEERING_WHEEL)
 
 
 def build_door_trim(side):
@@ -240,8 +307,12 @@ def build_floor():
 def build_interior():
     """Everything inside, grouped by the part of the car it belongs to."""
     bent, fixed = build_dashboard()
-    groups = {'Body': bent + fixed + build_steering_wheel() + build_front_seat(1) + build_front_seat(-1)
+    groups = {'Body': bent + fixed + build_steering_column() + build_front_seat(1) + build_front_seat(-1)
               + build_rear_seat() + build_ceiling() + build_floor()}
     for side, label in ((1, 'Left'), (-1, 'Right')):
         groups['Front' + label + 'Door'], groups['Rear' + label + 'Door'] = build_door_trim(side)
     return groups
+
+
+def build_moving_parts():
+    return {'SteeringWheel': build_steering_wheel(), **build_needles()}

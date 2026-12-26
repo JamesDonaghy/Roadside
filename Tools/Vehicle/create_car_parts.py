@@ -9,6 +9,7 @@ The shape itself comes from create_car_rough_shape.py. Everything is cut while t
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -171,6 +172,10 @@ def build_car():
         kind = item.name.split('.')[0]
         centre = sum((Vector(corner) for corner in item.bound_box), Vector()) / 8
         label = 'Left' if centre.y > 0 else 'Right'
+        if kind == 'Headlamp':
+            repaint(item, 'Lamp', 'Headlamp')
+        elif kind == 'TailLamp':
+            repaint(item, 'Red', 'TailLamp')
         if kind in ('HatchLip', 'Plate', 'PlateLamp'):
             groups['RearHatch'].append(item)
         elif kind in ('Strip', 'Handle', 'HandleCup', 'Mirror', 'MirrorArm', 'MirrorGlass'):
@@ -201,6 +206,9 @@ def build_car():
         parts[name] = join(name, items)
     for name, build in car_engine_bay.PARTS.items():
         parts[name] = join(name, [shape.finish(item, bend=False) for item in build()])
+    for name, (items, pivot, tilt) in car_interior.build_moving_parts().items():
+        parts[name] = join(name, [shape.finish(item, bend=False) for item in items])
+        parts[name]['pivot'], parts[name]['tilt'] = pivot, tilt
     for index, ((x, y), name) in enumerate(zip(shape.WHEELS, ('FrontLeft', 'FrontRight', 'RearLeft', 'RearRight'))):
         parts[name + 'Wheel'] = join(name + 'Wheel', shape.build_wheel(x, y, index))
     return parts
@@ -256,15 +264,23 @@ def main():
         low, high = (Vector([pick(c[k] for c in corners) for k in range(3)]) for pick in (min, max))
         if name == 'Body':
             centre = Vector()
+        elif 'pivot' in item:
+            # Already modelled around its own middle.
+            centre = Vector(item['pivot'])
         elif name.endswith('Wheel'):
             x, y = shape.WHEELS[('FrontLeft', 'FrontRight', 'RearLeft', 'RearRight').index(name[:-5])]
             centre = Vector((x, y, shape.HUB_HEIGHT))
         else:
             centre = Vector([round(value, 1) for value in (low + high) / 2])
-        item.data.transform(Matrix.Translation(-centre))
+        if 'pivot' in item:
+            item.rotation_euler = (0, math.radians(item['tilt']), 0)
+        else:
+            item.data.transform(Matrix.Translation(-centre))
         item.location = centre
         # Unreal's Y points right, Blender's points left.
         places[name] = {'place': [centre.x, -centre.y, centre.z], 'size': [round(v, 1) for v in high - low]}
+        if 'tilt' in item:
+            places[name]['tilt'] = item['tilt']
         print('PART %s at %s size %s, %d triangles' % (
             name, places[name]['place'], places[name]['size'], sum(len(p.vertices) - 2 for p in item.data.polygons)))
     rig = build_skeleton(parts['Body'])
@@ -281,7 +297,7 @@ def main():
            secondary_bone_axis='Z', use_armature_deform_only=False)
     for name, item in parts.items():
         if name != 'Body':
-            item.location = (0, 0, 0)
+            item.location = item.rotation_euler = (0, 0, 0)
             export([item], name, object_types={'MESH'})
     (FOLDER / 'car_parts.json').write_text(json.dumps(places, indent=1))
     print('Wrote', BLEND, 'and', FOLDER)
