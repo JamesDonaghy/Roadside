@@ -535,12 +535,20 @@ A car without a changed value should show 80%.
 ## Check the new car
 
 1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. The new teal car with the cream door is parked to the right of the stand-in. The first time it is shown, Unreal may spend a moment preparing its materials.
-2. Get in and hold **R** to start. The windscreen should give a clear view of the road, with the wipers and bonnet edge at the bottom. The cabin is empty for now.
+2. Get in and hold **R** to start. The windscreen should give a clear view of the road, with the wipers and bonnet edge at the bottom.
 3. Drive, steer, brake and reverse, then try the stand-in. They should feel the same.
 4. Get out. Hold **E** on each door, the bonnet and the hatch. Each should be set down on the ground near the car, not under it, and leave a proper opening. Pick each up and fit it again.
 5. Remove and refit each wheel. The car should drop onto the empty corner and rise again.
 6. With the bonnet and hatch off, remove and refit the battery, air filter, radiator, engine and fuel tank.
 7. Press **L** in the driver's seat. The light should come from the front lamps.
+
+## Check the new car's interior
+
+1. Open `Lvl_VehicleTest`, press **Play** and get in the new car. You should see the road over the dashboard, with the steering wheel in front of you and the four dials visible through it. The dials do not move yet, so use the text in the corner.
+2. Drive, turn and brake. Nothing should block the road, flicker or poke into the view.
+3. Get out and walk around the car. Look through each window at the seats and trim. There should be no daylight through the gaps around closed doors.
+4. Remove a front and a rear door. The door trim, armrest and handle should come off with the door, and the seats should show through the opening. Fit both again.
+5. Remove the hatch and check that the rear seat separates the boot from the cabin.
 
 ## Source and regeneration
 

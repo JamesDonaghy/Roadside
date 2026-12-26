@@ -23,6 +23,8 @@ COLOURS = {
     'Bare': ((0.36, 0.36, 0.35), 0.42, 0.85), 'Tyre': ((0.018, 0.017, 0.016), 0.88, 0),
     'Lamp': ((0.62, 0.60, 0.52), 0.16, 0), 'Amber': ((0.55, 0.17, 0.015), 0.25, 0),
     'Red': ((0.30, 0.012, 0.010), 0.25, 0), 'White': ((0.52, 0.50, 0.45), 0.4, 0),
+    'Cloth': ((0.115, 0.105, 0.085), 0.95, 0), 'ClothDark': ((0.040, 0.042, 0.045), 0.9, 0),
+    'Lining': ((0.27, 0.25, 0.21), 0.95, 0),
     'Glass': ((0.012, 0.017, 0.018), 0.08, 0),
 }
 GLASS_OPACITY = 0.3
@@ -76,6 +78,9 @@ def get_material(name):
 
 
 def import_mesh(part, name, skeletal):
+    source = FOLDER / (part + '.fbx')
+    if not source.is_file():
+        raise RuntimeError(f'Missing {source}. Run create_car_parts.py first.')
     options = unreal.FbxImportUI()
     kind = unreal.FBXImportType.FBXIT_SKELETAL_MESH if skeletal else unreal.FBXImportType.FBXIT_STATIC_MESH
     for key, value in [('automated_import_should_detect_type', False), ('mesh_type_to_import', kind),
@@ -92,8 +97,17 @@ def import_mesh(part, name, skeletal):
                                                                             ('combine_meshes', True)]
     for key, value in settings:
         data.set_editor_property(key, value)
+    if library.does_asset_exist(f'{ROOT}/{name}'):
+        # Unreal prefers the settings saved on the mesh it replaces.
+        old = library.load_asset(f'{ROOT}/{name}')
+        saved = unreal.new_object(unreal.FbxSkeletalMeshImportData if skeletal else unreal.FbxStaticMeshImportData, old)
+        for key, value in settings:
+            saved.set_editor_property(key, value)
+        # Without a source file here, Unreal opens a file picker and waits, even when run with -unattended.
+        saved.scripted_add_filename(str(source), 0, '')
+        old.set_editor_property('asset_import_data', saved)
     task = unreal.AssetImportTask()
-    for key, value in [('filename', str(FOLDER / (part + '.fbx'))), ('destination_path', ROOT),
+    for key, value in [('filename', str(source)), ('destination_path', ROOT),
                        ('destination_name', name), ('automated', True), ('replace_existing', True), ('save', False),
                        ('factory', unreal.FbxFactory()), ('options', options)]:
         task.set_editor_property(key, value)
@@ -201,11 +215,16 @@ def set_up_blueprint(body, parts):
     x, y, z = places['Headlamp']['place']
     for prop, side in (('left_headlight', 1), ('right_headlight', -1)):
         car.get_editor_property(prop).set_editor_property('relative_location', unreal.Vector(x, y * side, z))
-    car.get_editor_property('driver_camera').set_editor_property('relative_location', unreal.Vector(-8, -35, 118))
+    # Eye height for the seat, tipped down enough to keep the dials in view.
+    camera = car.get_editor_property('driver_camera')
+    camera.set_editor_property('relative_location', unreal.Vector(-8, -35, 118))
+    camera.set_editor_property('relative_rotation', unreal.Rotator(pitch=-4, yaw=0, roll=0))
     unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
     save(blueprint)
 
 
+# The newer importer ignores the settings above when it replaces a mesh, and turns the body's bones.
+unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 meshes = {part: import_part(part) for part in places if part not in ('Body', 'Fuel flap', 'Headlamp')}
 set_up_blueprint(import_body(), meshes)
 unreal.log('BP_RoadsideCar is ready')

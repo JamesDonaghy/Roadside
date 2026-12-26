@@ -18,11 +18,13 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import create_car_rough_shape as shape
+import car_interior
 from create_car_rough_shape import box, circle, cut, prism, span, strip
 
 BLEND = Path('ArtSource/Vehicle/Car/RoadsideCar.blend').resolve()
 FOLDER = Path('Intermediate/VehicleSource/Car').resolve()
-shape.MATERIALS.append('Trim')  # Inside of the cabin, boot and engine bay.
+# Trim is the plain inside of the cabin, boot and engine bay.
+shape.MATERIALS += ['Trim', *car_interior.PREVIEW_MATERIALS]
 
 FRONT_DOOR = [(-31, 38), (93, 38), (95, 96), (87, 99), (44, 135.5), (-31, 137)]
 REAR_DOOR = [(-31, 38), (-31, 137), (-115, 136.5), (-121, 100), (-121, 80), (-101, 68), (-93, 56), (-89, 38)]
@@ -181,6 +183,8 @@ def build_car():
             cut(cover, prism('Cover', circle(x, shape.HUB_HEIGHT + 1.5, 34, 28), *span(side, 50, 95), 'Gap'),
                 box('Cover', x - 60, x + 60, *span(side, 40, 95), -20, 24, 'Trim'))
             groups['Body'].append(cover)
+    for name, items in car_interior.build_interior().items():
+        groups[name] += items
     for name in ('Body', 'Bonnet', 'RearHatch', 'FrontLeftDoor', 'FrontRightDoor', 'RearLeftDoor', 'RearRightDoor'):
         holes = shape.open_edges(groups[name][0])
         print('CHECK %s: %d open edges, %d faces' % (name, holes, len(groups[name][0].data.polygons)))
@@ -190,7 +194,7 @@ def build_car():
     parts = {}
     for name, items in groups.items():
         for item in items:
-            shape.finish(item)
+            shape.finish(item, bend=not item.get('rigid'))
         parts[name] = join(name, items)
     for index, ((x, y), name) in enumerate(zip(shape.WHEELS, ('FrontLeft', 'FrontRight', 'RearLeft', 'RearRight'))):
         parts[name + 'Wheel'] = join(name + 'Wheel', shape.build_wheel(x, y, index))
@@ -237,6 +241,8 @@ def main():
     bpy.context.scene.unit_settings.scale_length = 0.01
     shape.make_materials()
     shape.material('Trim', (0.045, 0.043, 0.040), 0.8, grime=0.3)
+    for name, (colour, roughness, grime) in car_interior.PREVIEW_MATERIALS.items():
+        shape.material(name, colour, roughness, grime=grime)
     parts = build_car()
     places = {}
     for name, item in parts.items():
