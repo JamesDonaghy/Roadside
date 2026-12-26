@@ -171,6 +171,7 @@ void ARoadsideHatchback::Tick(float DeltaSeconds)
 		// Stay off until restarted, even if the missing part or fuel returns.
 		StopEngine();
 	}
+	CrankEngine(DeltaSeconds);
 	DrainBattery(DeltaSeconds);
 	WearAirFilter(DeltaSeconds);
 	UpdateEngineTemperature(DeltaSeconds);
@@ -664,7 +665,9 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 	if (IgnitionAction)
 	{
-		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Started, this, &ARoadsideHatchback::ToggleEngine);
+		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Started, this, &ARoadsideHatchback::PressIgnition);
+		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ReleaseIgnition);
+		EnhancedInput->BindAction(IgnitionAction, ETriggerEvent::Canceled, this, &ARoadsideHatchback::ReleaseIgnition);
 	}
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ARoadsideHatchback::ThrottleInput);
 	EnhancedInput->BindAction(ThrottleAction, ETriggerEvent::Completed, this, &ARoadsideHatchback::ResetThrottle);
@@ -706,26 +709,62 @@ bool ARoadsideHatchback::StartEngine()
 	{
 		return false;
 	}
+	bCranking = false;
 	bEngineRunning = true;
 	return true;
 }
 
 void ARoadsideHatchback::StopEngine()
 {
+	bCranking = false;
 	bEngineRunning = false;
 }
 
-void ARoadsideHatchback::ToggleEngine()
+void ARoadsideHatchback::PressIgnition()
 {
 	if (IsEngineRunning())
 	{
 		StopEngine();
 	}
-	else
+	else if (HasAuthority() && CanEngineRun())
+	{
+		bCranking = true;
+		CrankingProgress = 0.0f;
+	}
+	UpdateVehiclePrompt();
+}
+
+void ARoadsideHatchback::ReleaseIgnition()
+{
+	bCranking = false;
+	UpdateVehiclePrompt();
+}
+
+void ARoadsideHatchback::CrankEngine(float DeltaSeconds)
+{
+	if (!bCranking)
+	{
+		return;
+	}
+	// How fast an almost flat battery or a worn-out engine cranks, compared with a new one.
+	constexpr float FlatBatterySpeed = 0.25f;
+	constexpr float WornEngineSpeed = 0.4f;
+	const float Speed = FMath::Lerp(FlatBatterySpeed, 1.0f, BatteryCondition / 100.0f) * FMath::Lerp(WornEngineSpeed, 1.0f, EngineCondition / 100.0f);
+	CrankingProgress += Speed * DeltaSeconds / FMath::Max(EngineStartTime, UE_KINDA_SMALL_NUMBER);
+	SetPartCondition(ERoadsideVehicleMountType::Battery, BatteryCondition - CrankingBatteryDrainPerSecond * DeltaSeconds);
+	if (!CanEngineRun())
+	{
+		// Usually the battery going flat during the attempt.
+		bCranking = false;
+	}
+	else if (CrankingProgress >= 1.0f)
 	{
 		StartEngine();
 	}
-	UpdateVehiclePrompt();
+	if (!bCranking)
+	{
+		UpdateVehiclePrompt();
+	}
 }
 
 float ARoadsideHatchback::GetFuelLeakPerMinute() const
@@ -1020,9 +1059,13 @@ void ARoadsideHatchback::UpdateVehiclePrompt()
 	}
 	FVector ExitPosition;
 	const bool bCanExit = FindExitPosition(ExitPosition);
-	if (!IsEngineRunning() && CanEngineRun())
+	if (bCranking)
 	{
-		Lines.Add(NSLOCTEXT("RoadsideVehicle", "StartEngine", "[R] Start engine"));
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "StartingEngine", "Starting..."));
+	}
+	else if (!IsEngineRunning() && CanEngineRun())
+	{
+		Lines.Add(NSLOCTEXT("RoadsideVehicle", "StartEngine", "[Hold R] Start engine"));
 	}
 	else if (IsEngineRunning() && bCanExit)
 	{

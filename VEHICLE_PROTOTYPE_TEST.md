@@ -1,6 +1,6 @@
 # Hatchback prototype — run and test
 
-> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Once in the car, tap **R** to start the engine before driving. Tap it again to stop. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
+> **Current controls:** hold **E** to remove a fitted part. Tap **E** on a loose part to pick it up, carry it to its place on the car, face it and tap **E** to fit it. Tap **E** elsewhere to put it down, or with free hands to enter the car. Once in the car, hold **R** until the engine starts before driving. Tap it to stop. Older sections below say to press **E** to remove a part, or to press or tap **E** to reattach a loose one. Use these controls instead. You no longer need to aim away from parts to enter.
 
 ## Open the game
 
@@ -493,11 +493,18 @@ A car without a changed value should show 80%.
 
 ## Check starting and stopping the engine
 
-1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in. The prompt should show **[R] Start engine**, and **W** and **S** should do nothing.
-2. Tap **R**. The prompt should change to **[R] Stop engine**. Drive and reverse as normal.
-3. Tap **R** while moving. The car should lose power and coast, and still steer and brake. Tap **R** again to carry on.
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in. The prompt should show **[Hold R] Start engine**, and **W** and **S** should do nothing.
+2. Hold **R** for about a second. The prompt should change to **Starting...** and then **[R] Stop engine**. Drive and reverse as normal.
+3. Tap **R** while moving. The car should lose power and coast, and still steer and brake. Hold **R** to start it again and carry on.
 4. Stop, get out and get back in. The engine should be off.
 5. Stop playing. Set **Fuel Litres** to 0.05 on the car and play again. Start it and drive until it stalls with **Out of fuel**. **R** should not start it. Do not save the map.
+
+## Check a car that is hard to start
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in and tap **R**. The engine should not start.
+2. Hold **R** until it starts and keep holding. It should stay on. Let go, then tap **R** to stop it.
+3. Stop playing. Set **Battery Condition** to 20 and **Engine Condition** to 0 on the car, under **Vehicle > Mechanical**, and play again. Starting should take about 5 seconds. Letting go early should mean starting over.
+4. Stop playing. Set **Battery Condition** to 3 and play again. Holding **R** should end in **Battery dead**. Do not save the map.
 
 ## Source and regeneration
 

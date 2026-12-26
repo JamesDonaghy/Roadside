@@ -104,7 +104,7 @@ public:
 	UFUNCTION(BlueprintPure, Category="Vehicle|Mechanical")
 	bool IsEngineRunning() const { return bEngineRunning && CanEngineRun(); }
 
-	/** Starts the engine for the current driver. Returns false if it cannot run. */
+	/** Starts the engine at once for the current driver, without cranking. Returns false if it cannot run. */
 	UFUNCTION(BlueprintCallable, Category="Vehicle|Mechanical")
 	bool StartEngine();
 
@@ -187,6 +187,14 @@ protected:
 	/** Battery condition lost per minute while the engine runs. Zero turns draining off. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
 	float BatteryDrainPerMinute = 2.0f;
+
+	/** Seconds of cranking needed to start with a full battery and a new engine. Weaker ones take longer. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0", ForceUnits="s"))
+	float EngineStartTime = 0.75f;
+
+	/** Battery condition lost per second of cranking. Zero makes starting free. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical", meta=(ClampMin="0"))
+	float CrankingBatteryDrainPerSecond = 2.0f;
 
 	/** Air filter under the bonnet, attached to AirFilterMount. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Vehicle|Mechanical")
@@ -298,7 +306,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> SteeringAction;
 
-	/** Starts or stops the engine. */
+	/** Hold to crank the engine until it starts. Press to stop it. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> IgnitionAction;
 
@@ -336,7 +344,13 @@ private:
 	float GetEngineLoad() const;
 	bool bEngineOverheated = false;
 	bool bEngineRunning = false;
-	void ToggleEngine();
+	/** Whether the driver is holding the ignition to start the engine. */
+	bool bCranking = false;
+	/** Share of the current start attempt completed, from 0 to 1. */
+	float CrankingProgress = 0.0f;
+	void PressIgnition();
+	void ReleaseIgnition();
+	void CrankEngine(float DeltaSeconds);
 	/** Passes the current power scale to Chaos when it has changed. */
 	void UpdateEnginePower();
 	float AppliedEnginePowerScale = 1.0f;
