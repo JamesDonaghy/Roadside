@@ -419,8 +419,13 @@ private:
 	bool FindExitPosition(FVector& OutPosition) const;
 	void UpdateVehiclePrompt();
 	void ClearVehiclePrompt();
+	/** Speed, fuel, engine temperature and battery. All but the speed need battery power. */
+	FText GetDashboardText() const;
 	UPROPERTY(Transient)
 	TObjectPtr<URoadsideVehiclePrompt> VehiclePrompt;
+	/** Plain text until the car has real dials. */
+	UPROPERTY(Transient)
+	TObjectPtr<URoadsideVehiclePrompt> Dashboard;
 	FTimerHandle VehiclePromptTimer;
 	TWeakObjectPtr<ARoadsideCharacter> Driver;
 

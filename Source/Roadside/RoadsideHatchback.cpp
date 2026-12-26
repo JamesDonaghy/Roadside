@@ -680,6 +680,11 @@ void ARoadsideHatchback::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		if (Driver.IsValid())
 		{
 			VehiclePrompt = URoadsideVehiclePrompt::CreateFor(PlayerController);
+			Dashboard = URoadsideVehiclePrompt::CreateFor(PlayerController);
+			if (Dashboard)
+			{
+				Dashboard->SetPlacement(FVector2D(0.03f, 0.95f), FVector2D(0.0f, 1.0f));
+			}
 			if (VehiclePrompt)
 			{
 				UpdateVehiclePrompt();
@@ -1103,8 +1108,44 @@ bool ARoadsideHatchback::FindExitPosition(FVector& OutPosition) const
 	return false;
 }
 
+FText ARoadsideHatchback::GetDashboardText() const
+{
+	constexpr float LowFuel = 5.0f;
+	constexpr float HotTemperature = 105.0f;
+	constexpr float LowBattery = 15.0f;
+	const FText NoReading = INVTEXT("--");
+	const FText Low = NSLOCTEXT("RoadsideVehicle", "ReadingLow", " (low)");
+	const FText Hot = NSLOCTEXT("RoadsideVehicle", "ReadingHot", " (hot)");
+	const float SpeedKmh = FMath::Abs(CastChecked<UChaosWheeledVehicleMovementComponent>(GetVehicleMovement())->GetForwardSpeed()) * 0.036f;
+	FText Fuel = NoReading;
+	FText Temperature = NoReading;
+	FText Battery = NoReading;
+	if (HasBatteryPower())
+	{
+		// Round fuel and battery up, as elsewhere, so that only an empty one shows 0.
+		if (IsFuelTankFitted())
+		{
+			Fuel = FText::Format(NSLOCTEXT("RoadsideVehicle", "FuelReading", "{0} / {1} L{2}"), FText::AsNumber(FMath::CeilToInt(FuelLitres)),
+				FText::AsNumber(FMath::RoundToInt(FuelTankCapacity)), FuelLitres < LowFuel ? Low : FText::GetEmpty());
+		}
+		if (IsPartFitted(ERoadsideVehicleMountType::Engine))
+		{
+			Temperature = FText::Format(NSLOCTEXT("RoadsideVehicle", "TemperatureReading", "{0} C{1}"),
+				FText::AsNumber(FMath::RoundToInt(EngineTemperature)), EngineTemperature >= HotTemperature ? Hot : FText::GetEmpty());
+		}
+		Battery = FText::Format(NSLOCTEXT("RoadsideVehicle", "BatteryReading", "{0}%{1}"),
+			FText::AsNumber(FMath::CeilToInt(BatteryCondition)), BatteryCondition < LowBattery ? Low : FText::GetEmpty());
+	}
+	return FText::Format(NSLOCTEXT("RoadsideVehicle", "Dashboard", "{0} km/h\nFuel: {1}\nEngine: {2}\nBattery: {3}"),
+		FText::AsNumber(FMath::RoundToInt(SpeedKmh)), Fuel, Temperature, Battery);
+}
+
 void ARoadsideHatchback::UpdateVehiclePrompt()
 {
+	if (Dashboard)
+	{
+		Dashboard->SetPrompt(GetDashboardText());
+	}
 	if (!VehiclePrompt)
 	{
 		return;
@@ -1161,6 +1202,11 @@ void ARoadsideHatchback::ClearVehiclePrompt()
 	{
 		VehiclePrompt->RemoveFromParent();
 		VehiclePrompt = nullptr;
+	}
+	if (Dashboard)
+	{
+		Dashboard->RemoveFromParent();
+		Dashboard = nullptr;
 	}
 }
 

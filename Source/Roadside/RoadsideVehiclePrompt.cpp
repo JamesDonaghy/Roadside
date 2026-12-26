@@ -37,12 +37,20 @@ bool URoadsideVehiclePrompt::Initialize()
 	PromptText->SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 16));
 	PromptText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
 	Background->SetContent(PromptText);
-	UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Background);
-	CanvasSlot->SetAnchors(FAnchors(0.5f, 0.82f));
-	CanvasSlot->SetAlignment(FVector2D(0.5f, 0.5f));
-	CanvasSlot->SetAutoSize(true);
+	PromptSlot = Canvas->AddChildToCanvas(Background);
+	SetPlacement(FVector2D(0.5f, 0.82f), FVector2D(0.5f, 0.5f));
+	PromptSlot->SetAutoSize(true);
 	SetVisibility(ESlateVisibility::Collapsed);
 	return true;
+}
+
+void URoadsideVehiclePrompt::SetPlacement(const FVector2D& ScreenPosition, const FVector2D& Alignment)
+{
+	if (PromptSlot)
+	{
+		PromptSlot->SetAnchors(FAnchors(ScreenPosition.X, ScreenPosition.Y));
+		PromptSlot->SetAlignment(Alignment);
+	}
 }
 
 void URoadsideVehiclePrompt::SetPrompt(const FText& Text)

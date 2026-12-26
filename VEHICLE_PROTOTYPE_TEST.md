@@ -524,6 +524,14 @@ A car without a changed value should show 80%.
 6. Get in, start the engine and drive.
 7. Stop playing. Set **Fuel Litres** to 38 on the car and play again. Pouring should stop after about two seconds with **Fuel tank full**. Do not save the map.
 
+## Check the dashboard readings
+
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in. The bottom left corner should show speed, fuel, engine temperature and battery.
+2. Start the engine and drive. The speed should follow the car, also in reverse, and the engine should slowly warm up.
+3. Get out. The readings should disappear.
+4. Stop playing. Set **Fuel Litres** to 4 and **Battery Condition** to 14 on the car and play again. Get in. Both should be marked **(low)**.
+5. Stop playing. Set **Battery Condition** to 0 and play again. Everything but the speed should show **--**. Do not save the map.
+
 ## Source and regeneration
 
 The editable Blender file is `ArtSource/Vehicle/RoadsideHatchback.blend`. The original procedural geometry and export scripts live in `Tools/Vehicle`. Normal project use needs no Blender installation.
