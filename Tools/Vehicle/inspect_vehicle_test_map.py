@@ -14,7 +14,7 @@ by_label = {a.get_actor_label(): a for a in actors}
 for label in ['Ground', 'Road', 'Road edge -1', 'Road edge 1', 'Player Start', 'Hatchback', 'Sun', 'Sky Atmosphere', 'Sky Light']:
     if label not in by_label:
         raise RuntimeError('Missing map actor: ' + label)
-vehicle = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving')
+vehicle = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Vehicle/Car/BP_RoadsideCar')
 if by_label['Hatchback'].get_class() != vehicle:
     raise RuntimeError('Incorrect hatchback class')
 if len([a for a in actors if a.get_actor_label().startswith('Centre dash ')]) != 37:

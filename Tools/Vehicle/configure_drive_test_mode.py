@@ -4,7 +4,7 @@ import unreal
 folder = '/Game/Vehicle/Prototype'
 name = 'BP_HatchbackDriveTestGameMode'
 path = folder + '/' + name
-vehicle = unreal.EditorAssetLibrary.load_blueprint_class(folder + '/BP_RoadsideHatchbackDriving')
+vehicle = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Vehicle/Car/BP_RoadsideCar')
 if not vehicle:
     raise RuntimeError('Driving Blueprint missing')
 

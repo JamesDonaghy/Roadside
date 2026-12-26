@@ -526,6 +526,8 @@ A car without a changed value should show 80%.
 
 ## Check the dashboard readings
 
+Only the stand-in, labelled **Old Hatchback**, still shows readings as text. Use it for these steps.
+
 1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. Get in. The bottom left corner should show speed, fuel, engine temperature and battery.
 2. Start the engine and drive. The speed should follow the car, also in reverse, and the engine should slowly warm up.
 3. Get out. The readings should disappear.
@@ -534,7 +536,7 @@ A car without a changed value should show 80%.
 
 ## Check the new car
 
-1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. The new teal car with the cream door is parked to the right of the stand-in. The first time it is shown, Unreal may spend a moment preparing its materials.
+1. Open `/Game/Vehicle/Maps/Lvl_VehicleTest` and press **Play**. The new teal car with the cream door is in front of you, and the stand-in is parked to its right. The first time it is shown, Unreal may spend a moment preparing its materials.
 2. Get in and hold **R** to start. The windscreen should give a clear view of the road, with the wipers and bonnet edge at the bottom.
 3. Drive, steer, brake and reverse, then try the stand-in. They should feel the same.
 4. Get out. Hold **E** on each door, the bonnet and the hatch. Each should be set down on the ground near the car, not under it, and leave a proper opening. Pick each up and fit it again.
@@ -569,6 +571,14 @@ A car without a changed value should show 80%.
 5. Stop playing. Set **Fuel Litres** to 4 and **Battery Condition** to 10 on the car and play again. Both needles should be near their red marks.
 6. Set **Battery Condition** to 0 and play again. The needles should rest at the start of their dials, and **L** should light nothing. Do not save the map.
 7. Get in the stand-in. It should still show its readings as text.
+
+## Check the switch to the new car
+
+1. Open `Lvl_VehicleTest`. In the Outliner, **Hatchback** is the new car and **Old Hatchback** is the stand-in.
+2. Drag `BP_SpareEngine`, `BP_SpareBattery`, `BP_SpareAirFilter`, `BP_SpareRadiator` and `BP_SpareFuelTank` from `/Game/Vehicle/Prototype` onto the ground near the car, spaced apart. They should look like the new car's own parts. Do not save the map.
+3. Press **Play**. The new car should be straight ahead.
+4. Take a part out of the new car, carry it away and fit the matching spare. It should sit in the same place as the original. Repeat for the others, then drive.
+5. Drive the stand-in. It should work as before.
 
 ## Source and regeneration
 

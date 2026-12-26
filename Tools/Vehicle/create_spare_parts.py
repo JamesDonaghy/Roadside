@@ -1,7 +1,7 @@
 """Create the BP_Spare... Blueprints: loose parts to place in levels. Each fits any hatchback.
 
-Run in Unreal after the create_hatchback_... mesh scripts. Set Condition, and the
-fuel tank's Fuel Litres, on each placed part.
+Run in Unreal after import_car.py. Existing Blueprints are kept and given the new car's
+models. Set Condition, and the fuel tank's Fuel Litres, on each placed part.
 """
 import unreal
 
@@ -18,13 +18,15 @@ spares = {
 for part, part_type in spares.items():
     name = 'BP_Spare' + part
     path = root + '/' + name
+    mesh = unreal.load_asset('/Game/Vehicle/Car/SM_RoadsideCar' + part)
+    if not mesh:
+        raise RuntimeError('Missing model for ' + name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        continue
-    mesh = unreal.load_asset(root + '/SM_RoadsideHatchback' + part)
-    assert mesh, part
-    factory = unreal.BlueprintFactory()
-    factory.set_editor_property('parent_class', unreal.RoadsideVehiclePart)
-    blueprint = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, root, unreal.Blueprint, factory)
+        blueprint = unreal.EditorAssetLibrary.load_asset(path)
+    else:
+        factory = unreal.BlueprintFactory()
+        factory.set_editor_property('parent_class', unreal.RoadsideVehiclePart)
+        blueprint = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, root, unreal.Blueprint, factory)
     if not blueprint:
         raise RuntimeError('Could not create ' + name)
     spare = unreal.get_default_object(unreal.EditorAssetLibrary.load_blueprint_class(path))

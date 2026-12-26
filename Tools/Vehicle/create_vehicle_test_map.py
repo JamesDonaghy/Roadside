@@ -34,7 +34,7 @@ asphalt = make_material('M_VehicleTestAsphalt', (0.065, 0.07, 0.075))
 white = make_material('M_VehicleTestWhite', (0.8, 0.8, 0.72))
 yellow = make_material('M_VehicleTestYellow', (0.9, 0.58, 0.08))
 cube = unreal.EditorAssetLibrary.load_asset('/Engine/BasicShapes/Cube')
-vehicle = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Vehicle/Prototype/BP_RoadsideHatchbackDriving')
+vehicle = unreal.EditorAssetLibrary.load_blueprint_class('/Game/Vehicle/Car/BP_RoadsideCar')
 mode = unreal.EditorAssetLibrary.load_blueprint_class('/Game/FirstPerson/Blueprints/BP_FirstPersonGameMode')
 if not cube or not vehicle or not mode:
     raise RuntimeError('Missing cube, driving Blueprint or first-person GameMode')
